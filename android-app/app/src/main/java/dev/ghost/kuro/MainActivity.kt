@@ -349,7 +349,10 @@ private fun KuroHomeScreen(
                 Text("TALK TO KURO", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                 OutlinedTextField(
                     value = command,
-                    onValueChange = { command = it.take(500) },
+                    onValueChange = {
+                        command = it.take(500)
+                        pendingHandoff = null
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
                     maxLines = 4,
