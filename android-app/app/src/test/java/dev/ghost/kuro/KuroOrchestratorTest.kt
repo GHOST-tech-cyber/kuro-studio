@@ -57,6 +57,22 @@ class KuroOrchestratorTest {
     }
 
     @Test
+    fun codingEngineBuildsLocalProjectInventoryFromImportedFiles() {
+        val workspace = KuroCodeWorkspace()
+        workspace.addFile("app.py", "def main():\\n    # TODO: finish this\\n    print('hello')\\n")
+        workspace.addFile("helpers.py", "def add(a, b):\\n    return a + b\\n")
+        val projectCore = KuroCoreFactory.create(workspace)
+
+        val result = projectCore.process("Review this project", KuroArea.CODING)
+
+        assertEquals(KuroEngineStatus.LOCAL_ANALYSIS_READY, result.status)
+        assertTrue(result.message.contains("Files: 2"))
+        assertTrue(result.message.contains("Likely entry files: app.py"))
+        assertTrue(result.message.contains("TODO 1"))
+        assertTrue(result.message.contains("not an AI code review"))
+    }
+
+    @Test
     fun researchAndLearningUseDifferentEngines() {
         assertEquals("research", core.process("Research current Android privacy options", KuroArea.DISCOVER).engineId)
         assertEquals("learning", core.process("Explain Python variables", KuroArea.DISCOVER).engineId)
