@@ -63,6 +63,31 @@ class CapabilityRegistryTests(unittest.TestCase):
         self.assertEqual(self.registry.allowed_modes("unregistered_action"), ())
         self.assertFalse(self.registry.requires_user_gate("unregistered_action"))
 
+    def test_registry_rejects_invalid_domains_and_non_boolean_flags(self):
+        descriptor = default_capabilities()[0]
+        with self.assertRaises(ValueError):
+            self.registry.register(CapabilityDescriptor(
+                **{**descriptor.__dict__, "domain": "shopping"}
+            ))
+        with self.assertRaises(ValueError):
+            self.registry.register(CapabilityDescriptor(
+                **{**descriptor.__dict__, "requires_region": 1}
+            ))
+
+    def test_registry_snapshots_mutable_modes_and_examples(self):
+        descriptor = default_capabilities()[0]
+        modes = list(descriptor.modes)
+        examples = list(descriptor.examples)
+        mutable = CapabilityDescriptor(
+            **{**descriptor.__dict__, "modes": modes, "examples": examples, "capability_id": "mutable_test"}
+        )
+        self.registry.register(mutable)
+        modes.clear()
+        examples.append("later mutation")
+        stored = self.registry.get("mutable_test")
+        self.assertTrue(stored.modes)
+        self.assertNotIn("later mutation", stored.examples)
+
     def test_duplicate_capability_is_rejected(self):
         first = default_capabilities()[0]
         registry = CapabilityRegistry([first])
