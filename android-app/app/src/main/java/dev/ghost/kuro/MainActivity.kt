@@ -135,8 +135,16 @@ class MainActivity : ComponentActivity() {
         }
 
         if (normalized.startsWith("open https://")) {
-            val url = command.substringAfter("open ", "").trim()
-            return if (actionGateway.openHttpsUrl(url)) {
+            val url = KuroCommandText.httpsTarget(command)
+                ?: return "Please provide a valid HTTPS link after the word open."
+            val uriHost = runCatching { android.net.Uri.parse(url).host.orEmpty() }.getOrDefault("")
+            val preferredPackage = if (
+                uriHost.equals("amazon.in", ignoreCase = true) ||
+                uriHost.endsWith(".amazon.in", ignoreCase = true) ||
+                uriHost.equals("amazon.com", ignoreCase = true) ||
+                uriHost.endsWith(".amazon.com", ignoreCase = true)
+            ) appCatalog.findAmazonShoppingApp()?.packageName else null
+            return if (actionGateway.openHttpsUrl(url, preferredPackage)) {
                 "Android accepted the HTTPS link. The selected browser or app is now opening."
             } else {
                 "KURO could not open that link. Only valid HTTPS links without embedded credentials or unusual ports are accepted."
@@ -144,8 +152,8 @@ class MainActivity : ComponentActivity() {
         }
 
         if (normalized.startsWith("open ")) {
-            val requestedName = command.substringAfter("open ").trim().trimEnd('.', '!', '?')
-            if (requestedName.isEmpty()) return "Tell me which installed app to open."
+            val requestedName = KuroCommandText.openTarget(command)
+                ?: return "Tell me which installed app to open."
             val matches = appCatalog.findExactLabel(requestedName)
             return when (matches.size) {
                 0 -> "I could not find an installed launcher app with the exact name “" + requestedName + "”. Try “show apps” to see the available names. KURO will not guess or launch a different app."
@@ -182,8 +190,15 @@ class MainActivity : ComponentActivity() {
         return "Request area: " + selectedArea.title + ".\n\nThe native Android shell is ready, but KURO's live research and guidance providers are not connected to this screen yet. I have not searched the internet or changed anything. The next integration will connect this universal request to the shared capability engine."
     }
 
-    private fun openApprovedHandoff(url: String): Boolean =
-        actionGateway.openHttpsUrl(url)
+    private fun openApprovedHandoff(url: String): Boolean {
+        val host = runCatching { android.net.Uri.parse(url).host.orEmpty() }.getOrDefault("")
+        val isAmazon = host.equals("amazon.in", ignoreCase = true) ||
+            host.endsWith(".amazon.in", ignoreCase = true) ||
+            host.equals("amazon.com", ignoreCase = true) ||
+            host.endsWith(".amazon.com", ignoreCase = true)
+        val preferredPackage = if (isAmazon) appCatalog.findAmazonShoppingApp()?.packageName else null
+        return actionGateway.openHttpsUrl(url, preferredPackage)
+    }
 
     private fun importCodeFiles(uris: List<Uri>): String {
         if (uris.isEmpty()) return "No files selected."
