@@ -26,7 +26,7 @@ class KuroCodeWorkspaceTest {
     fun rejectsUnsupportedBinaryAndOversizedFiles() {
         val workspace = KuroCodeWorkspace()
         assertFalse(workspace.addFile("photo.png", "not really code").accepted)
-        assertFalse(workspace.addFile("payload.py", "abc\\u0000def").accepted)
+        assertFalse(workspace.addFile("payload.py", "abc" + 0.toChar() + "def").accepted)
         assertFalse(
             workspace.addFile("large.py", "x".repeat(KuroCodeWorkspace.MAX_FILE_CHARACTERS + 1)).accepted,
         )
