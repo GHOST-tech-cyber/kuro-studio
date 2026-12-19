@@ -277,7 +277,7 @@ class CapabilityRouter:
             return RouteSuggestion(RouteStatus.NO_MATCH, reason_code="no_supported_signal")
         scores.sort(key=lambda item: (-item[0], item[1]))
         top_score, top_id = scores[0]
-        alternatives = tuple(item[1] for item in scores[1:] if item[0] >= top_score - 1)
+        alternatives = tuple(item[1] for item in scores[1:] if item[0] >= max(2, top_score - 1))
         if top_score < 2:
             return RouteSuggestion(
                 RouteStatus.CLARIFICATION_REQUIRED,
