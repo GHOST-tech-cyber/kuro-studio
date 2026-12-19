@@ -57,16 +57,37 @@ class ShoppingEngine : KuroSpecialistEngine {
     }
 }
 
-class CodingEngine : KuroSpecialistEngine {
+class CodingEngine(
+    private val workspace: KuroCodeWorkspace = KuroCodeWorkspace(),
+) : KuroSpecialistEngine {
     override val id = "coding"
     override val name = "Coding Engine"
     override val supportedIntents = setOf(KuroCommandIntent.CODING_HELP)
 
-    override fun handle(request: KuroCommandRequest, route: KuroRoute) = engineResult(
-        route.intent, id, name, KuroEngineStatus.PROVIDER_UNAVAILABLE,
-        KuroActionRisk.READ_ONLY,
-        "Coding request recognised and routed to the Coding Engine. This build has not connected a code-reasoning model or isolated code runner yet, so it will not pretend to debug, modify or execute your project. The engine contract is ready for code explanation, generation, review, debugging and test workflows.",
-    )
+    override fun handle(request: KuroCommandRequest, route: KuroRoute): KuroEngineResult {
+        if (workspace.isEmpty) {
+            return engineResult(
+                route.intent, id, name, KuroEngineStatus.PROVIDER_UNAVAILABLE,
+                KuroActionRisk.READ_ONLY,
+                "Coding request recognised. To give KURO project context, select Coding and tap Import project files. Files will be inspected on this device and kept in temporary memory. The AI reasoning provider and isolated code runner are not connected yet.",
+            )
+        }
+
+        val report = workspace.inspect()
+        val context = workspace.contextBundle()
+        val contextNote = if (context.omittedFileCount > 0) {
+            "\\n\\nThe bounded reasoning bundle currently fits " + context.files.size +
+                " complete files; " + context.omittedFileCount + " file(s) are not included in that bundle."
+        } else {
+            "\\n\\nAll imported files fit the bounded reasoning context."
+        }
+        return engineResult(
+            route.intent, id, name, KuroEngineStatus.LOCAL_ANALYSIS_READY,
+            KuroActionRisk.READ_ONLY,
+            report.toDisplayText() + contextNote +
+                "\\n\\nThis is a local structural scan only. Full code reasoning, syntax diagnostics, patch generation and test execution require the next provider and sandbox milestones.",
+        )
+    }
 }
 
 class ResearchEngine : KuroSpecialistEngine {
@@ -135,11 +156,11 @@ class GeneralEngine : KuroSpecialistEngine {
 }
 
 object KuroCoreFactory {
-    fun create(): KuroOrchestrator {
+    fun create(codeWorkspace: KuroCodeWorkspace = KuroCodeWorkspace()): KuroOrchestrator {
         val engines = listOf(
             DeviceEngine(),
             ShoppingEngine(),
-            CodingEngine(),
+            CodingEngine(codeWorkspace),
             ResearchEngine(),
             LearningEngine(),
             ProductivityEngine(),
