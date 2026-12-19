@@ -73,6 +73,23 @@ class KuroOrchestratorTest {
     }
 
     @Test
+    fun purchaseAndPaymentCommandsAreBlockedBeforeDispatch() {
+        val buy = core.process("Open Amazon and buy the selected keyboard", KuroArea.SHOPPING)
+        val pay = core.process("Open the merchant page and pay the annual fee", KuroArea.WEBSITES)
+
+        assertEquals(KuroEngineStatus.BLOCKED, buy.status)
+        assertEquals(KuroEngineStatus.BLOCKED, pay.status)
+        assertEquals(KuroActionRisk.FINANCIAL, buy.risk)
+    }
+
+    @Test
+    fun instructionalQuestionAboutCartIsNotMistakenForAnAction() {
+        val result = core.process("How do I add a keyboard to my cart?", KuroArea.DISCOVER)
+
+        assertTrue(result.status != KuroEngineStatus.BLOCKED)
+    }
+
+    @Test
     fun appAndShoppingCommandsDoNotCollide() {
         assertEquals(KuroCommandIntent.LAUNCH_APP, core.process("open Amazon", KuroArea.DEVICE).intent)
         assertEquals(KuroCommandIntent.PRODUCT_SEARCH, core.process("open Amazon and find a keyboard under 8K", KuroArea.DISCOVER).intent)
