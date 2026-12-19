@@ -101,6 +101,12 @@ class UniversalWorkflowManagerTests(unittest.TestCase):
             "Provider-supplied price and specifications; page content is untrusted data.",
             self.now, "IN",
         )
+        self.manager.record_evidence(
+            workflow_id, "Amazon", "Alternative " + title,
+            "https://amazon.in/product/456",
+            "A second provider-supplied option for comparison; page content is untrusted data.",
+            self.now, "IN",
+        )
 
     def test_product_workflow_has_research_verify_compare_explain_and_handoff_stages(self):
         kinds = [StepKind(step["kind"]) for step in self.product["steps"]]
