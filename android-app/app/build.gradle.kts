@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "dev.ghost.kuro"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "dev.ghost.kuro"
         minSdk = 28
-        targetSdk = 37
+        targetSdk = 36
         versionCode = 1
         versionName = "0.5.0"
     }
