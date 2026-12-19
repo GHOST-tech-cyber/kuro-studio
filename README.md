@@ -17,6 +17,7 @@ KURO is being developed as an independent, security-first personal assistant. De
 - [Phase 7A — Shopping Command Routing and Approved Search Hand-off](docs/PHASE_07A.md)
 - [Phase 7B — Central Orchestrator and Specialist Engine Foundation](docs/PHASE_07B.md)
 - [Phase 7C — Coding Workspace and Local Project Inventory](docs/PHASE_07C.md)
+- [Phase 7D — App Launch and Amazon Hand-off Reliability](docs/PHASE_07D.md)
 
 ## Run the core tests
 
