@@ -22,7 +22,7 @@ Provide one reusable workflow system across KURO's capabilities. A request can b
 - Common workflow: understand -> clarify -> region -> research -> verify -> compare -> explain/guide/plan -> prepare -> approve -> open one page -> user completes the consequential action.
 - Different capability types receive different gates:
   - Shopping and membership hand-offs: exact user-approved destination, one-use approval, then open page.
-  - Health records: specific local-data permission; no browser checkout step.
+  - Health records: specific local-data permission; no browser checkout step. After the permission-scoped native data adapter completes a read, it must call `complete_permissioned_data_read`; the workflow manager records completion metadata only and never receives the health-data payload.
   - Screen explanation: separate per-session screen consent; actual Android MediaProjection service remains future work.
   - Learning-note save: explicit save approval, separate from screen capture permission.
   - Local task planning: no unnecessary external approval.
