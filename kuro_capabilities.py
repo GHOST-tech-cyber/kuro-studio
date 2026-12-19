@@ -230,21 +230,51 @@ class CapabilityRegistry:
         if not isinstance(descriptor, CapabilityDescriptor):
             raise TypeError("Only CapabilityDescriptor instances can be registered")
         capability_id = descriptor.capability_id
-        if not isinstance(capability_id, str) or not capability_id or len(capability_id) > 80:
-            raise ValueError("Capability ID must contain 1-80 characters")
+        if not isinstance(capability_id, str) or not __import__("re").fullmatch(r"[a-z][a-z0-9_]{0,79}", capability_id):
+            raise ValueError("Capability ID must be a lowercase identifier of 1-80 characters")
         if capability_id in self._items:
             raise ValueError(f"Duplicate capability ID: {capability_id}")
-        if not descriptor.title.strip() or len(descriptor.title) > 100:
+        if not isinstance(descriptor.domain, AssistanceDomain):
+            raise ValueError("Capability domain must be a valid AssistanceDomain")
+        if not isinstance(descriptor.title, str) or not descriptor.title.strip() or len(descriptor.title) > 100:
             raise ValueError("Capability title must contain 1-100 characters")
-        if not descriptor.purpose.strip() or len(descriptor.purpose) > 500:
+        if not isinstance(descriptor.purpose, str) or not descriptor.purpose.strip() or len(descriptor.purpose) > 500:
             raise ValueError("Capability purpose must contain 1-500 characters")
-        if not descriptor.modes:
-            raise ValueError("A capability must support at least one assistance mode")
+        if isinstance(descriptor.modes, (str, bytes)) or not isinstance(descriptor.modes, (tuple, list)) or not descriptor.modes:
+            raise ValueError("A capability must support a collection of assistance modes")
         if any(not isinstance(mode, AssistanceMode) for mode in descriptor.modes):
             raise ValueError("Capability modes must be valid AssistanceMode values")
         if not isinstance(descriptor.risk, ActionRisk) or not isinstance(descriptor.approval, ApprovalRule):
             raise ValueError("Capability risk and approval rule must be valid enum values")
-        self._items[capability_id] = descriptor
+        if any(type(flag) is not bool for flag in (
+            descriptor.requires_fresh_sources,
+            descriptor.requires_region,
+            descriptor.sensitive_data,
+        )):
+            raise ValueError("Capability flags must be booleans")
+        if isinstance(descriptor.examples, (str, bytes)) or not isinstance(descriptor.examples, (tuple, list)) or len(descriptor.examples) > 20:
+            raise ValueError("Capability examples must be a collection of at most 20 strings")
+        if any(not isinstance(example, str) or not example.strip() or len(example) > 300 for example in descriptor.examples):
+            raise ValueError("Capability examples must be non-empty strings of at most 300 characters")
+        if not isinstance(descriptor.default_retention, str) or not descriptor.default_retention.strip() or len(descriptor.default_retention) > 40:
+            raise ValueError("Capability retention label must be a bounded string")
+        # Store tuple snapshots: frozen dataclasses can otherwise still contain
+        # caller-owned mutable lists for modes or examples.
+        stored = CapabilityDescriptor(
+            capability_id=descriptor.capability_id,
+            domain=descriptor.domain,
+            title=descriptor.title,
+            purpose=descriptor.purpose,
+            modes=tuple(descriptor.modes),
+            risk=descriptor.risk,
+            approval=descriptor.approval,
+            requires_fresh_sources=descriptor.requires_fresh_sources,
+            requires_region=descriptor.requires_region,
+            sensitive_data=descriptor.sensitive_data,
+            default_retention=descriptor.default_retention,
+            examples=tuple(descriptor.examples),
+        )
+        self._items[capability_id] = stored
 
     def get(self, capability_id: str) -> CapabilityDescriptor | None:
         return self._items.get(capability_id)
