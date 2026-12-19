@@ -157,13 +157,20 @@ class TaskEngine:
     consequential actions.
     """
 
-    def __init__(self, audit_limit: int = 500):
-        if not isinstance(audit_limit, int) or audit_limit < 1:
-            raise ValueError("audit_limit must be a positive integer")
+    def __init__(self, audit_limit: int = 500, max_tasks: int = 5000, max_workers: int = 200):
+        for name, value, minimum, maximum in (
+            ("audit_limit", audit_limit, 1, 10000),
+            ("max_tasks", max_tasks, 1, 50000),
+            ("max_workers", max_workers, 1, 1000),
+        ):
+            if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
+                raise ValueError(f"{name} must be an integer between {minimum} and {maximum}")
         self._tasks: dict[str, TaskRecord] = {}
         self._workers: dict[str, WorkerRecord] = {}
         self._audit: list[AuditEvent] = []
         self._audit_limit = audit_limit
+        self._max_tasks = max_tasks
+        self._max_workers = max_workers
         self._sequence = 0
 
     def register_worker(self, worker_id: str, capabilities: Iterable[str]) -> None:
@@ -174,6 +181,8 @@ class TaskEngine:
             raise ValueError("worker_id must contain 1-64 characters")
         if worker_id in self._workers:
             raise ValueError(f"Worker already exists: {worker_id}")
+        if len(self._workers) >= self._max_workers:
+            raise RuntimeError("Worker registry limit reached")
         self._workers[worker_id] = WorkerRecord(
             worker_id=worker_id,
             capabilities=_normalise_capabilities(capabilities),
@@ -193,6 +202,8 @@ class TaskEngine:
         """
         if not isinstance(title, str):
             raise ValueError("Task title must be a string")
+        if len(self._tasks) >= self._max_tasks:
+            raise RuntimeError("Task registry limit reached; clear or archive terminal tasks before adding more")
         title = title.strip()
         if not title or len(title) > 160:
             raise ValueError("Task title must contain 1-160 characters")
