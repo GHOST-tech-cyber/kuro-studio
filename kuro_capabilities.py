@@ -187,7 +187,7 @@ def default_capabilities() -> tuple[CapabilityDescriptor, ...]:
         _cap("task_orchestration", AssistanceDomain.PRODUCTIVITY, "Task orchestration",
              "Break a goal into tasks, priorities, dependencies and next steps.",
              (AssistanceMode.PLAN, AssistanceMode.GUIDE),
-             ActionRisk.LOCAL_REVERSIBLE, ApprovalRule.USER_BEFORE_HANDOFF,
+             ActionRisk.LOCAL_REVERSIBLE, ApprovalRule.NONE,
              examples=("Break my project into manageable steps.")),
         _cap("app_navigation", AssistanceDomain.DEVICE_AND_APPS, "App navigation",
              "Find an installed app and open it after a clear user request.",
