@@ -77,3 +77,10 @@ Run the full regression suite through the repository's Python Tests workflow.
 4. Add native Android browser hand-off and exact confirmation screens.
 5. Add consent-backed screen explanations and local data adapters.
 6. Evaluate a local model for broader intent understanding, with deterministic policy checks always retained.
+
+
+### Adapter acknowledgement contracts added during repository audit
+
+- Health-record workflow order is now: narrow permission request → native adapter performs the approved read → adapter calls `complete_permissioned_data_read` with a success acknowledgement → explanation/plan steps become current. The manager records completion metadata only, never the data payload.
+- Screen-help workflow order is now: Android system consent → native session start acknowledgement → explanation/guide. Consent denial cancels the workflow.
+- These methods are contracts only. Android Health Connect and MediaProjection/OCR adapters are not connected yet.
