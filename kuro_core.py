@@ -315,6 +315,9 @@ class PrideKernel:
         if agent is None:
             return {"ok": False, "error": "Unknown agent"}
 
+        if agent.status != AgentStatus.RECOVERY:
+            return {"ok": False, "error": "Agent is not in RECOVERY state"}
+
         if not verified:
             return {
                 "ok": False,
