@@ -163,6 +163,16 @@ class TaskEngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.engine.wait_for_user(task_id, assignment["worker_id"], "Contains spaces")
 
+    def test_non_string_titles_worker_ids_and_capabilities_are_rejected(self):
+        with self.assertRaises(ValueError):
+            self.engine.create_task(None)
+        with self.assertRaises(ValueError):
+            self.engine.register_worker(123, {"research"})
+        with self.assertRaises(ValueError):
+            self.engine.create_task("Bad capability", required_capabilities=["research", 42])
+        with self.assertRaises(ValueError):
+            self.engine.create_task("Bad dependency", dependencies=[123])
+
     def test_only_assigned_worker_can_complete_task(self):
         task_id = self.engine.create_task("Owned task", {"research"})
         assignment = self.engine.schedule()[0]
