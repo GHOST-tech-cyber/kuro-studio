@@ -598,9 +598,10 @@ class UniversalWorkflowManager:
         target_host = _https_host(target_url)
         if not workflow.evidence:
             raise PermissionError("A source record is required before an external hand-off")
-        allowed_hosts = {item.host for item in workflow.evidence}
-        if target_host not in allowed_hosts:
-            raise PermissionError("Target must remain on a host present in the verified source records")
+        self._require_fresh_evidence(workflow)
+        allowed_urls = {item.url for item in workflow.evidence}
+        if target_url not in allowed_urls:
+            raise PermissionError("Target URL must exactly match a fresh, verified evidence record")
         if capability.risk in {ActionRisk.FINANCIAL, ActionRisk.DESTRUCTIVE}:
             # Hand-off may display a merchant page, but no money movement or
             # destructive operation is present in the supported action set.
@@ -693,6 +694,24 @@ class UniversalWorkflowManager:
             self._record(workflow_id, "handoff_blocked", "proposal_changed")
             return HandoffResult(HandoffStatus.REJECTED, workflow_id, "proposal_changed",
                                  "The proposed action changed after approval.")
+        try:
+            self._require_fresh_evidence(workflow)
+        except ValueError:
+            state.consumed = True
+            workflow.status = WorkflowStatus.BLOCKED
+            workflow.reason_code = "evidence_expired"
+            workflow.updated_at = _iso(_now())
+            self._record(workflow_id, "handoff_blocked", "evidence_expired")
+            return HandoffResult(HandoffStatus.REJECTED, workflow_id, "evidence_expired",
+                                 "The source evidence is no longer fresh. Research and approve the destination again.")
+        if proposal.target_url not in {item.url for item in workflow.evidence}:
+            state.consumed = True
+            workflow.status = WorkflowStatus.BLOCKED
+            workflow.reason_code = "target_not_in_evidence"
+            workflow.updated_at = _iso(_now())
+            self._record(workflow_id, "handoff_blocked", "target_not_in_evidence")
+            return HandoffResult(HandoffStatus.REJECTED, workflow_id, "target_not_in_evidence",
+                                 "The approved destination no longer matches the evidence record.")
         if adapter is None:
             return HandoffResult(HandoffStatus.ADAPTER_UNAVAILABLE, workflow_id,
                                  "handoff_adapter_unavailable",
