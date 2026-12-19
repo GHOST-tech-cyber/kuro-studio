@@ -838,7 +838,7 @@ class UniversalWorkflowManager:
             raise PermissionError("The approved native screen session must be active before continuing")
         step = self._current_step(workflow)
         if step is None or step.kind != StepKind.START_SCREEN_HELP_SESSION:
-            raise ValueError("No screen-help session start is pending")
+            raise PermissionError("The Android system-consent step must be completed before a screen session can start")
         index = workflow.steps.index(step)
         workflow.steps[index] = WorkflowStep(
             step.step_id, step.kind, step.title, step.purpose, StepStatus.COMPLETED,
