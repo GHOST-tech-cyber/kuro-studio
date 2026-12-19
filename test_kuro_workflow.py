@@ -370,8 +370,9 @@ class UniversalWorkflowManagerTests(unittest.TestCase):
         workflow = self.manager.create("screen_explanation", "Explain the question currently on screen")
         wid = workflow["workflow_id"]
         self.assertEqual(self.current(wid)["kind"], StepKind.UNDERSTAND_REQUEST.value)
-        self.manager.complete_step(wid, self.current(wid)["step_id"])
-        self.manager.complete_step(wid, self.current(wid)["step_id"])
+        while self.current(wid)["kind"] != StepKind.REQUEST_SCREEN_CONSENT.value:
+            step = self.current(wid)
+            self.manager.complete_step(wid, step["step_id"])
         self.assertEqual(self.current(wid)["kind"], StepKind.REQUEST_SCREEN_CONSENT.value)
         with self.assertRaises(PermissionError):
             self.manager.confirm_screen_session_started(wid, True)
@@ -380,8 +381,9 @@ class UniversalWorkflowManagerTests(unittest.TestCase):
 
         second = self.manager.create("screen_explanation", "Explain a form field on screen")
         second_id = second["workflow_id"]
-        self.manager.complete_step(second_id, self.current(second_id)["step_id"])
-        self.manager.complete_step(second_id, self.current(second_id)["step_id"])
+        while self.current(second_id)["kind"] != StepKind.REQUEST_SCREEN_CONSENT.value:
+            step = self.current(second_id)
+            self.manager.complete_step(second_id, step["step_id"])
         self.manager.complete_screen_consent(second_id, True)
         self.assertEqual(self.current(second_id)["kind"], StepKind.START_SCREEN_HELP_SESSION.value)
         self.manager.confirm_screen_session_started(second_id, True)
