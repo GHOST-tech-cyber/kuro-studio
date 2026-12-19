@@ -28,7 +28,7 @@ class AndroidAppCatalog(private val context: Context) {
             .sortedBy { it.label.lowercase() }
     }
 
-    fun findExactLabel(requestedName: String): List<LaunchableApp> =
+    fun findMatches(requestedName: String): List<LaunchableApp> =
         LaunchableAppMatcher.findMatches(requestedName, listLaunchableApps())
 
     fun findAmazonShoppingApp(): LaunchableApp? =
