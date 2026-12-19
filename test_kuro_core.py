@@ -119,6 +119,16 @@ class TestPrideKernel(unittest.TestCase):
             )
         )
 
+    def test_report_and_audit_storage_are_bounded(self):
+        kernel = PrideKernel(audit_limit=3, max_reports=2)
+        self.assertTrue(kernel.submit_report("KURO-14", "diagnostic", "one")["ok"])
+        self.assertTrue(kernel.submit_report("KURO-14", "diagnostic", "two")["ok"])
+        rejected = kernel.submit_report("KURO-14", "diagnostic", "three")
+        self.assertFalse(rejected["ok"])
+        self.assertEqual(rejected["error"], "Report storage limit reached")
+        self.assertEqual(len(kernel.reports), 2)
+        self.assertLessEqual(len(kernel.audit_log), 3)
+
     def test_employee_without_report_permission_cannot_submit_report(self):
         result = self.pride.submit_report("KURO-07", "bug", "Should be denied")
         self.assertFalse(result["ok"])
