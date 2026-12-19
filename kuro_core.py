@@ -66,6 +66,7 @@ class Agent:
     role: str
     leader_id: Optional[str] = None
     permissions: set[str] = field(default_factory=set)
+    role_permissions: set[str] = field(default_factory=set)
     status: AgentStatus = AgentStatus.READY
     original_rank: Optional[Rank] = None
 
@@ -93,8 +94,8 @@ class PrideKernel:
             raise ValueError(f"Duplicate agent ID: {agent_id}")
 
         rank = Rank(rank)
-        assigned = set(permissions or [])
-        assigned.update(RANK_PERMISSIONS[rank])
+        role_permissions = set(permissions or [])
+        assigned = set(RANK_PERMISSIONS[rank]) | role_permissions
 
         self.agents[agent_id] = Agent(
             agent_id=agent_id,
@@ -103,6 +104,7 @@ class PrideKernel:
             role=role,
             leader_id=leader_id,
             permissions=assigned,
+            role_permissions=role_permissions,
         )
 
     def _register_workforce(self):
@@ -275,11 +277,9 @@ class PrideKernel:
         target.original_rank = target.original_rank or old_rank
         target.rank = new_rank
 
-        # Rebuild permissions from the new rank and retain only
-        # explicitly approved permissions appropriate to the role.
-        rank_defaults = RANK_PERMISSIONS[new_rank]
-        target.permissions.intersection_update(rank_defaults)
-        target.permissions.update(rank_defaults)
+        # Rank defaults change with the rank; role-specific grants are stored
+        # separately so reassignment does not accidentally erase them.
+        target.permissions = set(RANK_PERMISSIONS[new_rank]) | set(target.role_permissions)
 
         self._log(
             "rank_reassigned",
