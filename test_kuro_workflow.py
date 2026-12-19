@@ -366,6 +366,34 @@ class UniversalWorkflowManagerTests(unittest.TestCase):
         self.assertNotIn(StepKind.REQUEST_APPROVAL, kinds)
         self.assertNotIn(StepKind.OPEN_EXTERNAL_PAGE, kinds)
 
+    def test_screen_workflow_requires_os_consent_before_explanation(self):
+        workflow = self.manager.create("screen_explanation", "Explain the question currently on screen")
+        wid = workflow["workflow_id"]
+        self.assertEqual(self.current(wid)["kind"], StepKind.UNDERSTAND_REQUEST.value)
+        self.manager.complete_step(wid, self.current(wid)["step_id"])
+        self.manager.complete_step(wid, self.current(wid)["step_id"])
+        self.assertEqual(self.current(wid)["kind"], StepKind.REQUEST_SCREEN_CONSENT.value)
+        with self.assertRaises(PermissionError):
+            self.manager.confirm_screen_session_started(wid, True)
+        denied = self.manager.complete_screen_consent(wid, False)
+        self.assertEqual(denied["status"], WorkflowStatus.CANCELLED.value)
+
+        second = self.manager.create("screen_explanation", "Explain a form field on screen")
+        second_id = second["workflow_id"]
+        self.manager.complete_step(second_id, self.current(second_id)["step_id"])
+        self.manager.complete_step(second_id, self.current(second_id)["step_id"])
+        self.manager.complete_screen_consent(second_id, True)
+        self.assertEqual(self.current(second_id)["kind"], StepKind.START_SCREEN_HELP_SESSION.value)
+        self.manager.confirm_screen_session_started(second_id, True)
+        self.assertEqual(self.current(second_id)["kind"], StepKind.EXPLAIN_RESULTS.value)
+        while True:
+            pending = [s for s in self.snapshot(second_id)["steps"] if s["status"] == StepStatus.PENDING.value]
+            if not pending:
+                break
+            self.manager.complete_step(second_id, pending[0]["step_id"])
+        done = self.manager.complete_non_handoff_workflow(second_id)
+        self.assertEqual(done["status"], WorkflowStatus.COMPLETED.value)
+
     def test_learning_note_workflow_uses_explicit_save_gate(self):
         workflow = self.manager.create("screen_learning_note", "Save the explanation I selected")
         wid = workflow["workflow_id"]
