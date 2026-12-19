@@ -64,6 +64,7 @@ enum class AssistantArea(val title: String, val description: String) {
     HEALTH("Health", "General health information"),
     FITNESS("Fitness", "Movement and workout guidance"),
     LEARNING("Learning", "Simple explanations and practice"),
+    CODING("Coding", "Software projects, code and debugging"),
     MEDIA("Media", "Movies and legal availability"),
     TRAVEL("Travel", "Trips, routes and places"),
     PRODUCTIVITY("Productivity", "Plans, priorities and tasks"),
