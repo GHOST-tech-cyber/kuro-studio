@@ -58,8 +58,29 @@ def get_secret(name):
 def ask_kuro(messages, api_key, creator_context=""):
     if not api_key:
         return None, "KURO's AI brain is not connected yet. Add GEMINI_API_KEY in Streamlit Secrets when you have a free-tier key. The thumbnail tools and manual planning tools still work."
-    contents = [{"role": "user" if m["role"] == "user" else "model",
-                 "parts": [{"text": m["content"]}]} for m in messages]
+    if not isinstance(messages, (list, tuple)) or not messages:
+        return None, "Add a message before asking KURO."
+    bounded_messages = []
+    total_chars = 0
+    for message in messages[-12:]:
+        if not isinstance(message, dict):
+            continue
+        role = message.get("role")
+        content = message.get("content")
+        if role not in {"user", "assistant", "model"} or not isinstance(content, str):
+            continue
+        if not content.strip() or len(content) > 12000:
+            return None, "Each chat message must contain 1-12,000 characters."
+        total_chars += len(content)
+        if total_chars > 40000:
+            return None, "This chat request is too large. Clear older context or shorten the messages."
+        bounded_messages.append({
+            "role": "user" if role == "user" else "model",
+            "parts": [{"text": content}],
+        })
+    if not bounded_messages:
+        return None, "No valid chat messages were available to send."
+    contents = bounded_messages
     system = SYSTEM_PROMPT + (("\n\nCREATOR CONTEXT:\n" + creator_context) if creator_context else "")
     payload = {
         "system_instruction": {"parts": [{"text": system}]},
@@ -79,10 +100,19 @@ def ask_kuro(messages, api_key, creator_context=""):
             provider_message = error.get("message") if isinstance(error, dict) else None
             return None, provider_message or f"AI service returned HTTP {response.status_code}"
         candidates = data.get("candidates", [])
-        if not candidates:
-            return None, "KURO received an empty response. Try again with a shorter message."
-        parts = candidates[0].get("content", {}).get("parts", [])
-        return "\n".join(part.get("text", "") for part in parts if part.get("text")), ""
+        if not isinstance(candidates, list) or not candidates or not isinstance(candidates[0], dict):
+            return None, "KURO received an empty or unexpected response. Try again with a shorter message."
+        content = candidates[0].get("content", {})
+        parts = content.get("parts", []) if isinstance(content, dict) else []
+        if not isinstance(parts, list):
+            return None, "KURO received an unexpected response format."
+        text_parts = [
+            part.get("text", "")
+            for part in parts
+            if isinstance(part, dict) and isinstance(part.get("text"), str)
+        ]
+        answer = "\n".join(text_parts).strip()
+        return (answer, "") if answer else (None, "KURO received no text response. Please retry.")
     except requests.RequestException:
         # Do not echo exception strings: request URLs can contain API keys.
         return None, "Network error while contacting the AI provider. Check your connection and retry."
@@ -212,7 +242,8 @@ def make_thumbnail(source, headline, label):
     draw = ImageDraw.Draw(image)
     title_font = get_font(82, True)
     y = 205
-    for line in wrap_text(draw, (headline or "EPIC GAMING MOMENT").upper(), title_font, 760)[:3]:
+    safe_headline = (headline if isinstance(headline, str) else "")[:120]
+    for line in wrap_text(draw, (safe_headline or "EPIC GAMING MOMENT").upper(), title_font, 760)[:3]:
         draw.text((74, y + 5), line, font=title_font, fill=(0, 0, 0, 255), stroke_width=5, stroke_fill=(0, 0, 0, 255))
         draw.text((70, y), line, font=title_font, fill=(255, 255, 255, 255), stroke_width=2, stroke_fill=(20, 20, 20, 255))
         y += 95
