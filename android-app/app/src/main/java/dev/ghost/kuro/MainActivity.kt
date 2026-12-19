@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
     private val appCatalog by lazy { AndroidAppCatalog(this) }
     private val actionGateway by lazy { AndroidActionGateway(this) }
     private val localTasks = mutableStateListOf<String>()
+    private var proposedProductSearch: ProductSearchHandoff? = null
     private var speechRecognizer: SpeechRecognizer? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -83,6 +84,8 @@ class MainActivity : ComponentActivity() {
             KuroTheme {
                 KuroHomeScreen(
                     onCommand = ::handleCommand,
+                    onPendingHandoff = { proposedProductSearch },
+                    onHandoffApproved = ::openApprovedHandoff,
                     onVoiceRequested = ::startOnDeviceSpeech,
                 )
             }
@@ -94,6 +97,16 @@ class MainActivity : ComponentActivity() {
         if (command.isEmpty()) return "Enter a command first."
         if (command.length > 500) return "Please keep the command under 500 characters."
         val normalized = command.lowercase(Locale.ROOT)
+        proposedProductSearch = null
+
+        ProductSearchIntentParser.parse(command)?.let { proposal ->
+            proposedProductSearch = proposal
+            return "I recognised this as a product-search request.\n\n" +
+                "Marketplace: " + proposal.marketplaceName + "\n" +
+                "Search phrase: " + proposal.query + "\n" +
+                "Destination: https://" + proposal.host + "\n\n" +
+                "This preview can prepare and open the search after your approval, but it cannot read listings, verify live prices or specifications, or compare products yet. Tap Open search only when you are ready. No cart or payment action will be performed."
+        }
 
         if (normalized == "show apps" || normalized == "list apps" || normalized == "show installed apps") {
             val labels = appCatalog.listLaunchableApps().take(25).map { it.label }
@@ -151,6 +164,9 @@ class MainActivity : ComponentActivity() {
 
         return "Request area: " + selectedArea.title + ".\n\nThe native Android shell is ready, but KURO's live research and guidance providers are not connected to this screen yet. I have not searched the internet or changed anything. The next integration will connect this universal request to the shared capability engine."
     }
+
+    private fun openApprovedHandoff(url: String): Boolean =
+        actionGateway.openHttpsUrl(url)
 
     private fun startOnDeviceSpeech(onResult: (String) -> Unit, onFailure: (String) -> Unit) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
@@ -233,11 +249,14 @@ private fun KuroTheme(content: @Composable () -> Unit) {
 @Composable
 private fun KuroHomeScreen(
     onCommand: (String, AssistantArea) -> String,
+    onPendingHandoff: () -> ProductSearchHandoff?,
+    onHandoffApproved: (String) -> Boolean,
     onVoiceRequested: ((String) -> Unit, (String) -> Unit) -> Unit,
 ) {
     var command by remember { mutableStateOf("") }
     var response by remember { mutableStateOf("Your private-first assistant workspace is ready. Try “show apps”, “open Gallery”, or “create task: Study Python”.") }
     var selectedArea by remember { mutableStateOf(AssistantArea.DISCOVER) }
+    var pendingHandoff by remember { mutableStateOf<ProductSearchHandoff?>(null) }
     var isListening by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val microphonePermission = rememberLauncherForActivityResult(
@@ -253,6 +272,7 @@ private fun KuroHomeScreen(
                 onVoiceRequested(
                     { transcript ->
                         command = transcript
+                        pendingHandoff = null
                         isListening = false
                         response = "Voice transcript ready. Review it and tap Run when you want KURO to process it."
                     },
@@ -350,6 +370,7 @@ private fun KuroHomeScreen(
                     Button(
                         onClick = {
                             response = onCommand(command, selectedArea)
+                            pendingHandoff = onPendingHandoff()
                             command = ""
                         },
                         enabled = command.isNotBlank() && !isListening,
@@ -366,6 +387,7 @@ private fun KuroHomeScreen(
                                 onVoiceRequested(
                                     { transcript ->
                                         command = transcript
+                                        pendingHandoff = null
                                         isListening = false
                                         response = "Voice transcript ready. Review it and tap Run when you want KURO to process it."
                                     },
@@ -400,17 +422,69 @@ private fun KuroHomeScreen(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("KURO RESPONSE", color = MaterialTheme.colorScheme.secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     Text(response, fontSize = 14.sp, lineHeight = 21.sp)
+                    pendingHandoff?.let { proposal ->
+                        HorizontalDivider(color = Color(0xFF2A3A51))
+                        Text(
+                            "REVIEW SEARCH BEFORE OPENING",
+                            color = MaterialTheme.colorScheme.secondary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.2.sp,
+                        )
+                        Text(
+                            proposal.marketplaceName + " • " + proposal.host,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp,
+                        )
+                        Text("Search: " + proposal.query, fontSize = 13.sp)
+                        Text(
+                            "KURO will hand this search to the selected browser or app only after you tap Open search. The results will not be read by this preview.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    val opened = onHandoffApproved(proposal.url)
+                                    response = if (opened) {
+                                        "Android accepted your approved Amazon search link. Review the listings in the opened app or browser. KURO has not verified or compared them."
+                                    } else {
+                                        "Android could not open the approved search link. No product listing was opened by KURO."
+                                    }
+                                    pendingHandoff = null
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp),
+                            ) { Text("Open search") }
+                            Button(
+                                onClick = {
+                                    pendingHandoff = null
+                                    response = "Search hand-off cancelled. Nothing was opened."
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF263247)),
+                            ) { Text("Cancel") }
+                        }
+                    }
                 }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    onClick = { response = onCommand("show apps", AssistantArea.DEVICE) },
+                    onClick = {
+                        response = onCommand("show apps", AssistantArea.DEVICE)
+                        pendingHandoff = onPendingHandoff()
+                    },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
                 ) { Text("Installed apps") }
                 Button(
-                    onClick = { response = onCommand("show my tasks", AssistantArea.PRODUCTIVITY) },
+                    onClick = {
+                        response = onCommand("show my tasks", AssistantArea.PRODUCTIVITY)
+                        pendingHandoff = onPendingHandoff()
+                    },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B3447)),
