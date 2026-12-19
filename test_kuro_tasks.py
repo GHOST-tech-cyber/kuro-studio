@@ -112,6 +112,22 @@ class TaskEngineTests(unittest.TestCase):
         self.assertEqual(self.worker(worker_id)["status"], WorkerStatus.IDLE.value)
         self.assertEqual(self.task(task_id)["status"], TaskStatus.BLOCKED.value)
 
+    def test_task_transition_audit_keeps_worker_identity_when_releasing_worker(self):
+        task_id = self.engine.create_task("Audited task", {"research"})
+        assignment = self.engine.schedule()[0]
+        worker_id = assignment["worker_id"]
+        self.engine.start_task(task_id, worker_id)
+        self.engine.complete_task(task_id, worker_id)
+
+        transition_events = [
+            event for event in self.engine.audit_events()
+            if event["event"] == "task_state_changed"
+            and event["task_id"] == task_id
+        ]
+        self.assertEqual(transition_events[-1]["to_status"], TaskStatus.SUCCEEDED.value)
+        self.assertEqual(transition_events[-1]["worker_id"], worker_id)
+        self.assertEqual(self.worker(worker_id)["status"], WorkerStatus.IDLE.value)
+
     def test_audit_does_not_copy_task_title_or_prompt(self):
         private_title = "private-note-do-not-log"
         self.engine.create_task(private_title, {"research"})
