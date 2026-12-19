@@ -316,10 +316,11 @@ class UniversalWorkflowManagerTests(unittest.TestCase):
         self.assertIn(StepKind.REQUEST_USER_PERMISSION, kinds)
         self.assertIn(StepKind.READ_PERMISSIONED_LOCAL_DATA, kinds)
         self.assertNotIn(StepKind.OPEN_EXTERNAL_PAGE, kinds)
+        while StepKind(self.current(wid)["kind"]) != StepKind.REQUEST_USER_PERMISSION:
+            step = self.current(wid)
+            self.manager.complete_step(wid, step["step_id"])
         with self.assertRaises(PermissionError):
             self.manager.approve_local_permission(wid, False)
-        pending = next(step for step in self.snapshot(wid)["steps"]
-                       if step["kind"] == StepKind.REQUEST_USER_PERMISSION.value)
         self.manager.approve_local_permission(wid, True)
         next_step = self.current(wid)
         self.assertEqual(next_step["kind"], StepKind.READ_PERMISSIONED_LOCAL_DATA.value)
