@@ -16,6 +16,7 @@ KURO is being developed as an independent, security-first personal assistant. De
 - [Phase 2 — Intent Router and Safety Gate](docs/PHASE_02.md)\n- [Phase 3 — Policy-Checked Runtime Gateway](docs/PHASE_03.md)\n- [Phase 4 — Guided Actions, Learning and Screen Help](docs/PHASE_04.md)\n- [Phase 5 — Universal Capabilities and Android Foundation](docs/PHASE_05.md)\n- [Phase 6 — Universal Workflow Planner and Approval Gateway](docs/PHASE_06.md)
 - [Phase 7A — Shopping Command Routing and Approved Search Hand-off](docs/PHASE_07A.md)
 - [Phase 7B — Central Orchestrator and Specialist Engine Foundation](docs/PHASE_07B.md)
+- [Phase 7C — Coding Workspace and Local Project Inventory](docs/PHASE_07C.md)
 
 ## Run the core tests
 
