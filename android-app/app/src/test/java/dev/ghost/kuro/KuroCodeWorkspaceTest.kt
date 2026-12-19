@@ -23,6 +23,15 @@ class KuroCodeWorkspaceTest {
     }
 
     @Test
+    fun recognisesCSharpEntryPointThatIsListedAsSupported() {
+        val workspace = KuroCodeWorkspace()
+        assertTrue(workspace.addFile("Program.cs", "static void Main() {}").accepted)
+        val report = workspace.inspect()
+        assertTrue(report.languageCounts.containsKey(KuroSourceLanguage.C_SHARP))
+        assertTrue(report.likelyEntryPoints.contains("Program.cs"))
+    }
+
+    @Test
     fun rejectsUnsupportedBinaryAndOversizedFiles() {
         val workspace = KuroCodeWorkspace()
         assertFalse(workspace.addFile("photo.png", "not really code").accepted)
