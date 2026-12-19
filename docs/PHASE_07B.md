@@ -27,7 +27,7 @@ Introduce one central Android-side orchestration layer with replaceable speciali
 
 - A user-controlled Android document picker imports up to 25 source/text files from local storage or connected document providers.
 - Supported source formats include Python, Kotlin, Java, JavaScript, TypeScript, HTML, CSS, JSON, XML, Markdown, YAML, TOML, SQL and shell scripts.
-- Files are checked on-device and retained in app memory only. No storage permission, network permission, upload or persistent save is used by this workspace.
+- Files are checked on-device and retained in app memory only. No storage permission, network permission, upload or persistent save is used by this workspace. Clearing the workspace drops active references; Android controls actual memory reclamation, so this is not a guaranteed secure memory wipe.
 - Limits: 120,000 characters per file, 1,000,000 characters total and an 80,000-character bounded context bundle. Files that do not fit are omitted whole.
 - The offline inventory reports file/language/line counts, likely entry files, TODO/FIXME/debug markers and possible hard-coded secret assignments. Potential secret values are never displayed.
 - This is a deterministic structural inventory, not an AI code review, parser, syntax checker or code executor.
