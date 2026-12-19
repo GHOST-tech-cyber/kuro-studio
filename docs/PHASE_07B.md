@@ -8,6 +8,7 @@ Introduce one central Android-side orchestration layer with replaceable speciali
 
 - `KuroCommandRequest`: bounded, per-command input plus the selected domain.
 - `KuroIntentRouter`: transparent priority routing for app navigation, shopping, coding, research, learning, productivity and everyday domains.
+- A dedicated Coding area is available in the Android domain selector; selecting it routes open-ended development requests to the Coding Engine.
 - `KuroSafetyGate`: checks consequential actions before any specialist receives a request.
 - `KuroEngineRegistry`: unique engine IDs and exactly one registered owner for each supported intent.
 - `KuroOrchestrator`: applies validation, safety, routing and engine dispatch in one path.
