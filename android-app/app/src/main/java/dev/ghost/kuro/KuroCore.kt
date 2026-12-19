@@ -26,6 +26,7 @@ enum class KuroEngineStatus {
     NEEDS_APPROVAL,
     PROVIDER_UNAVAILABLE,
     NEEDS_CLARIFICATION,
+    LOCAL_ANALYSIS_READY,
     BLOCKED,
 }
 
