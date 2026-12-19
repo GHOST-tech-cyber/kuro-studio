@@ -47,6 +47,14 @@ object ProductSearchIntentParser {
         var searchTerms = rawCommand.substring(action.range.last + 1)
         searchTerms = searchTerms
             .replace(
+                Regex("\\b(?:show|give|display)\\s+me\\s+(?:that|those|the results?|options?)\\b.*$", RegexOption.IGNORE_CASE),
+                " ",
+            )
+            .replace(
+                Regex("^\\s*(?:the\\s+)?(?:best|top)\\s+", RegexOption.IGNORE_CASE),
+                " ",
+            )
+            .replace(
                 Regex("\\b(?:on|in)\\s+amazon(?:\\.in|\\.com)?\\b.*$", RegexOption.IGNORE_CASE),
                 " ",
             )
