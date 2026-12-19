@@ -7,7 +7,7 @@ user. State is held in memory only.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
 from datetime import datetime, timezone, timedelta
 from enum import Enum
@@ -192,7 +192,13 @@ class MembershipAssistant:
                 raise ValueError("Duplicate plan IDs are not allowed")
             if _https_host(plan.source_url) != source_host:
                 raise ValueError("All membership options must come from the same merchant host")
-            checked[plan.plan_id] = plan
+            # MembershipPlan is frozen, but callers may pass a mutable list
+            # for included_features. Store an immutable snapshot so later
+            # caller mutations cannot alter a reviewed checkout session.
+            checked[plan.plan_id] = replace(
+                plan,
+                included_features=tuple(plan.included_features),
+            )
         if len(self._sessions) >= self._session_limit:
             finished = [
                 key for key, value in self._sessions.items()
