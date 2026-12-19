@@ -154,7 +154,7 @@ class MainActivity : ComponentActivity() {
         if (normalized.startsWith("open ")) {
             val requestedName = KuroCommandText.openTarget(command)
                 ?: return "Tell me which installed app to open."
-            val matches = appCatalog.findExactLabel(requestedName)
+            val matches = appCatalog.findMatches(requestedName)
             return when (matches.size) {
                 0 -> "I could not find an installed launcher app with the exact name “" + requestedName + "”. Try “show apps” to see the available names. KURO will not guess or launch a different app."
                 1 -> if (actionGateway.openApp(matches.first())) {
