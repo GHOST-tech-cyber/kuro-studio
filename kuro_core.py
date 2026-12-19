@@ -212,6 +212,10 @@ class PrideKernel:
         if report_type not in REPORT_TYPES:
             return {"ok": False, "error": "Invalid report type"}
 
+        allowed, reason = self.authorize(agent_id, "reports.submit")
+        if not allowed:
+            return {"ok": False, "error": reason}
+
         report = {
             "agent_id": agent_id,
             "type": report_type,
@@ -263,6 +267,9 @@ class PrideKernel:
 
         if target_id == "KURO-01":
             return {"ok": False, "error": "Kernel rank cannot be reassigned"}
+        actor_allowed, actor_reason = self.authorize(actor_id, "workforce.reassign")
+        if not actor_allowed:
+            return {"ok": False, "error": actor_reason}
 
         if target.status in {
             AgentStatus.QUARANTINED,
@@ -315,8 +322,18 @@ class PrideKernel:
             }
 
         agent.status = AgentStatus.READY
+        if not any(
+            item.status in {
+                AgentStatus.UNRESPONSIVE,
+                AgentStatus.QUARANTINED,
+                AgentStatus.RECOVERY,
+            }
+            for item in self.agents.values()
+        ):
+            self.state = SystemState.NORMAL
+            self._log("system_state_changed", self.state.value)
         self._log("recovery_verified", agent_id)
-        return {"ok": True, "status": agent.status.value}
+        return {"ok": True, "status": agent.status.value, "system_state": self.state.value}
 
     def workforce_report(self):
         return [
