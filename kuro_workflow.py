@@ -62,6 +62,10 @@ class StepKind(str, Enum):
     REQUEST_APPROVAL = "REQUEST_APPROVAL"
     OPEN_EXTERNAL_PAGE = "OPEN_EXTERNAL_PAGE"
     USER_FINAL_ACTION = "USER_FINAL_ACTION"
+    REQUEST_USER_PERMISSION = "REQUEST_USER_PERMISSION"
+    READ_PERMISSIONED_LOCAL_DATA = "READ_PERMISSIONED_LOCAL_DATA"
+    REQUEST_SCREEN_CONSENT = "REQUEST_SCREEN_CONSENT"
+    START_SCREEN_HELP_SESSION = "START_SCREEN_HELP_SESSION"
     SAVE_WITH_APPROVAL = "SAVE_WITH_APPROVAL"
 
 
@@ -343,19 +347,33 @@ def _build_steps(capability) -> list[WorkflowStep]:
             StepKind.PREPARE_HANDOFF, "Prepare the next action",
             "Prepare one specific page or local action. Do not submit forms, accept terms or pay.",
         ))
-    if capability.approval != ApprovalRule.NONE or AssistanceMode.HANDOFF in capability.modes:
+    if AssistanceMode.HANDOFF in capability.modes:
         steps.extend([
             (StepKind.REQUEST_APPROVAL, "Ask for your approval",
              "Show the exact action and destination. Approval applies only to this one hand-off."),
             (StepKind.OPEN_EXTERNAL_PAGE, "Open the approved page",
              "Open only the approved HTTPS destination through a platform adapter."),
         ])
-    if capability.risk in {ActionRisk.FINANCIAL, ActionRisk.EXTERNAL_VISIBLE, ActionRisk.DESTRUCTIVE}:
-        steps.append((
-            StepKind.USER_FINAL_ACTION, "You review and complete the final action",
-            "You remain responsible for checkout, payment, posting, sending, deletion or other consequential actions.",
-        ))
-    if capability.approval == ApprovalRule.EXPLICIT_SAVE:
+        if capability.risk in {ActionRisk.FINANCIAL, ActionRisk.EXTERNAL_VISIBLE, ActionRisk.DESTRUCTIVE}:
+            steps.append((
+                StepKind.USER_FINAL_ACTION, "You review and complete the final action",
+                "You remain responsible for checkout, payment, posting, sending, deletion or other consequential actions.",
+            ))
+    elif capability.approval == ApprovalRule.USER_BEFORE_HANDOFF and capability.sensitive_data:
+        steps.extend([
+            (StepKind.REQUEST_USER_PERMISSION, "Ask permission to access selected local data",
+             "Request only the specific data permission needed for this task."),
+            (StepKind.READ_PERMISSIONED_LOCAL_DATA, "Read only the approved local data",
+             "Use a permission-scoped platform adapter; no broad account access is allowed."),
+        ])
+    elif capability.approval == ApprovalRule.EACH_SCREEN_SESSION:
+        steps.extend([
+            (StepKind.REQUEST_SCREEN_CONSENT, "Request Android screen-sharing consent",
+             "Use the Android system consent sheet for this individual session."),
+            (StepKind.START_SCREEN_HELP_SESSION, "Start the approved screen-help session",
+             "Capture only within the OS-approved scope and stop when access is revoked."),
+        ])
+    elif capability.approval == ApprovalRule.EXPLICIT_SAVE:
         steps.append((
             StepKind.SAVE_WITH_APPROVAL, "Save only after explicit approval",
             "Keep the note temporary unless you explicitly choose to save it.",
@@ -522,8 +540,12 @@ class UniversalWorkflowManager:
         step = self._current_step(workflow)
         if step is None or step.step_id != step_id:
             raise ValueError("Workflow steps must be completed in order")
-        if step.kind in {StepKind.REQUEST_APPROVAL, StepKind.OPEN_EXTERNAL_PAGE,
-                         StepKind.USER_FINAL_ACTION, StepKind.SAVE_WITH_APPROVAL}:
+        if step.kind in {
+            StepKind.REQUEST_APPROVAL, StepKind.OPEN_EXTERNAL_PAGE,
+            StepKind.USER_FINAL_ACTION, StepKind.READ_PERMISSIONED_LOCAL_DATA,
+            StepKind.REQUEST_SCREEN_CONSENT, StepKind.START_SCREEN_HELP_SESSION,
+            StepKind.SAVE_WITH_APPROVAL,
+        }:
             raise PermissionError("This step requires its dedicated approval or user-completion operation")
         if step.kind == StepKind.VERIFY_SOURCE_EVIDENCE:
             self._require_fresh_evidence(workflow)
@@ -567,8 +589,8 @@ class UniversalWorkflowManager:
         if workflow.status != WorkflowStatus.AWAITING_APPROVAL:
             raise ValueError("Complete the preparation steps before proposing a hand-off")
         capability = self._registry.get(workflow.capability_id)
-        if AssistanceMode.HANDOFF not in capability.modes and AssistanceMode.PREPARE not in capability.modes:
-            raise PermissionError("This capability is not allowed to prepare external hand-offs")
+        if AssistanceMode.HANDOFF not in capability.modes:
+            raise PermissionError("This capability is not allowed to open external hand-offs")
         if action != "OPEN_VERIFIED_PAGE":
             raise PermissionError("Only opening one verified HTTPS page is supported")
         if not isinstance(display_summary, str) or not display_summary.strip() or len(display_summary) > 300:
