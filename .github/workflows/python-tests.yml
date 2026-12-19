@@ -1,9 +1,8 @@
-
-name: PRIDE Kernel Tests
+name: KURO Python Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, "kuro/**"]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -21,5 +20,5 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run PRIDE tests
-        run: python -m unittest -v test_kuro_core.py test_kuro_stress.py
+      - name: Run test suite
+        run: python -m unittest -v test_kuro_core.py test_kuro_stress.py test_kuro_intents.py
