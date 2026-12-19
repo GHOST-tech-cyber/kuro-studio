@@ -342,7 +342,7 @@ def _build_steps(capability) -> list[WorkflowStep]:
             StepKind.CREATE_PLAN, "Prepare an actionable plan",
             "Break the goal into manageable steps and identify what requires your decision.",
         ))
-    if AssistanceMode.PREPARE in capability.modes:
+    if AssistanceMode.PREPARE in capability.modes and AssistanceMode.HANDOFF in capability.modes:
         steps.append((
             StepKind.PREPARE_HANDOFF, "Prepare the next action",
             "Prepare one specific page or local action. Do not submit forms, accept terms or pay.",
