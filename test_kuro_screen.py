@@ -39,6 +39,11 @@ class ScreenShareControllerTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.controller.start_session(receipt(approved_at="2026-12-20T10:00:00"))
 
+    def test_old_approval_timestamp_is_rejected(self):
+        old = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
+        with self.assertRaises(PermissionError):
+            self.controller.start_session(receipt(approved_at=old))
+
     def test_future_approval_timestamp_is_rejected(self):
         future = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
         with self.assertRaises(PermissionError):
