@@ -72,7 +72,7 @@ class MembershipAssistantTests(unittest.TestCase):
 
     def test_membership_features_are_snapshotted_when_session_begins(self):
         features = ["HD streaming", "Offline downloads"]
-        plan = self.plan(included_features=features)
+        plan = replace(plans()[0], included_features=features)
         result = self.assistant.begin("Example", "https://merchant.example/plans", [plan])
         features.append("Unlimited devices")
 
