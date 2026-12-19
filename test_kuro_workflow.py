@@ -356,7 +356,12 @@ class UniversalWorkflowManagerTests(unittest.TestCase):
             self.manager.complete_permissioned_data_read(wid, False)
         completed = self.manager.complete_permissioned_data_read(wid, True)
         self.assertEqual(completed["status"], WorkflowStatus.READY.value)
-        self.assertTrue(all(step["status"] == StepStatus.COMPLETED.value for step in completed["steps"]))
+        self.assertEqual(self.current(wid)["kind"], StepKind.EXPLAIN_RESULTS.value)
+        while True:
+            pending = [step for step in self.snapshot(wid)["steps"] if step["status"] == StepStatus.PENDING.value]
+            if not pending:
+                break
+            self.manager.complete_step(wid, pending[0]["step_id"])
         finished = self.manager.complete_non_handoff_workflow(wid)
         self.assertEqual(finished["status"], WorkflowStatus.COMPLETED.value)
 
