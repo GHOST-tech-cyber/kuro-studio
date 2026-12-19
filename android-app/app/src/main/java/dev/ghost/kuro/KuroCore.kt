@@ -1,7 +1,7 @@
 package dev.ghost.kuro
 
 enum class KuroArea {
-    DISCOVER, SHOPPING, WEBSITES, FOOD, HEALTH, FITNESS, LEARNING,
+    DISCOVER, SHOPPING, WEBSITES, FOOD, HEALTH, FITNESS, LEARNING, CODING,
     MEDIA, TRAVEL, PRODUCTIVITY, DEVICE, SCREEN,
 }
 
@@ -102,7 +102,7 @@ class KuroIntentRouter {
         RegexOption.IGNORE_CASE,
     )
     private val codingSignals = Regex(
-        "\\b(debug|debugging|fix this code|review this code|write code|generate code|build an app|create an app|build a website|create a website|python script|kotlin code|javascript code|stack trace|compiler error|runtime error|syntax error|codebase|refactor|unit test|test this code|programming problem)\\b",
+        "\\b(debug|debugging|fix this code|review this code|write code|generate code|build an app|create an app|build a website|create a website|python script|kotlin code|javascript code|stack trace|compiler error|runtime error|syntax error|codebase|refactor|unit test|test this code|programming problem|help me code|coding help|programming help|my code is not working)\\b|\\b(?:build|create|make|develop|write|generate)\\s+(?:me\\s+)?(?:a\\s+)?(?:(?:mobile|android|web)\\s+)?(?:app|application|website|web app|program|script|tool)\\b",
         RegexOption.IGNORE_CASE,
     )
     private val researchSignals = Regex(
@@ -145,7 +145,7 @@ class KuroIntentRouter {
             return KuroRoute(KuroCommandIntent.CLEAR_TASKS, "explicit_task_clear", 1.0)
         }
 
-        if (codingSignals.containsMatchIn(text)) {
+        if (codingSignals.containsMatchIn(text) || request.area == KuroArea.CODING) {
             return KuroRoute(KuroCommandIntent.CODING_HELP, "coding_language_or_debug_signal", 0.95)
         }
 
