@@ -58,9 +58,9 @@ class TestPrideKernel(unittest.TestCase):
         self.assertFalse(allowed)
 
     def test_quarantined_agent_cannot_submit_report(self):
-        self.pride.quarantine("KURO-07", "Test quarantine")
+        self.pride.quarantine("KURO-14", "Test quarantine")
         result = self.pride.submit_report(
-            "KURO-07", "bug", "Test report"
+            "KURO-14", "bug", "Test report"
         )
         self.assertFalse(result["ok"])
 
@@ -77,14 +77,14 @@ class TestPrideKernel(unittest.TestCase):
 
     def test_valid_bug_report_is_recorded(self):
         result = self.pride.submit_report(
-            "KURO-07", "bug", "Test bug details"
+            "KURO-14", "bug", "Test bug details"
         )
         self.assertTrue(result["ok"])
         self.assertEqual(len(self.pride.reports), 1)
 
     def test_invalid_report_type_is_rejected(self):
         result = self.pride.submit_report(
-            "KURO-07", "made_up_type", "Test"
+            "KURO-14", "made_up_type", "Test"
         )
         self.assertFalse(result["ok"])
 
@@ -119,6 +119,25 @@ class TestPrideKernel(unittest.TestCase):
             )
         )
 
+    def test_employee_without_report_permission_cannot_submit_report(self):
+        result = self.pride.submit_report("KURO-07", "bug", "Should be denied")
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["error"], "Permission denied")
+        self.assertEqual(len(self.pride.reports), 0)
+
+    def test_report_submission_is_blocked_during_lockdown(self):
+        self.pride.set_system_state(SystemState.LOCKDOWN)
+        result = self.pride.submit_report("KURO-14", "bug", "Blocked during lockdown")
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["error"], "System state is LOCKDOWN")
+        self.assertEqual(len(self.pride.reports), 0)
+
+    def test_kernel_reassignment_permission_is_checked_after_quarantine(self):
+        self.pride.quarantine("KURO-01", "Kernel containment test")
+        result = self.pride.reassign_rank("KURO-01", "KURO-04", Rank.JUNIOR, "Test")
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["error"], "Agent status is QUARANTINED")
+
     def test_rank_reassignment_preserves_explicit_role_permissions(self):
         result = self.pride.reassign_rank(
             "KURO-01", "KURO-07", Rank.JUNIOR, "Role permissions remain scoped"
@@ -146,6 +165,7 @@ class TestPrideKernel(unittest.TestCase):
             self.pride.agents["KURO-07"].status,
             AgentStatus.READY,
         )
+        self.assertEqual(self.pride.state, SystemState.NORMAL)
 
 
 if __name__ == "__main__":
