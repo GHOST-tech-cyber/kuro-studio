@@ -205,7 +205,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun destroySpeechRecognizer() {
-        speechRecognizer?.cancel()
         speechRecognizer?.destroy()
         speechRecognizer = null
     }
