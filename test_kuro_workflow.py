@@ -185,6 +185,32 @@ class UniversalWorkflowManagerTests(unittest.TestCase):
                 "Open selected keyboard",
             )
 
+    def test_handoff_rejects_same_host_url_not_present_in_evidence(self):
+        wid = self.product["workflow_id"]
+        self.add_product_evidence(wid)
+        self.finish_until_approval(wid)
+        with self.assertRaises(PermissionError):
+            self.manager.propose_handoff(
+                wid, "OPEN_VERIFIED_PAGE", "https://amazon.in/unverified-page",
+                "Open a page on the evidence host but not in the evidence records",
+            )
+
+    def test_handoff_rechecks_evidence_freshness_after_approval(self):
+        wid = self.product["workflow_id"]
+        self.add_product_evidence(wid)
+        self.finish_until_approval(wid)
+        target = "https://amazon.in/product/123"
+        self.manager.propose_handoff(wid, "OPEN_VERIFIED_PAGE", target, "Open verified listing")
+        receipt = self.manager.approve_handoff(wid, True)
+        workflow = self.manager._get(wid)
+        old = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+        workflow.evidence[0] = workflow.evidence[0].__class__(
+            **{**workflow.evidence[0].__dict__, "checked_at": old}
+        )
+        result = self.manager.execute_handoff(wid, receipt, FakeBrowser())
+        self.assertEqual(result.status, HandoffStatus.REJECTED)
+        self.assertEqual(result.reason_code, "evidence_expired")
+
     def test_handoff_requires_explicit_user_approval(self):
         wid = self.product["workflow_id"]
         self.add_product_evidence(wid)
