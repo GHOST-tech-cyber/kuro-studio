@@ -59,8 +59,8 @@ class KuroOrchestratorTest {
     @Test
     fun codingEngineBuildsLocalProjectInventoryFromImportedFiles() {
         val workspace = KuroCodeWorkspace()
-        workspace.addFile("app.py", "def main():\\n    # TODO: finish this\\n    print('hello')\\n")
-        workspace.addFile("helpers.py", "def add(a, b):\\n    return a + b\\n")
+        workspace.addFile("app.py", "def main():\n    # TODO: finish this\n    print('hello')\n")
+        workspace.addFile("helpers.py", "def add(a, b):\n    return a + b\n")
         val projectCore = KuroCoreFactory.create(workspace)
 
         val result = projectCore.process("Review this project", KuroArea.CODING)
