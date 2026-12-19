@@ -347,7 +347,8 @@ class UniversalWorkflowManagerTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.manager.save_with_approval(wid, False)
         self.manager.save_with_approval(wid, True)
-        self.assertEqual(self.current(wid), None)
+        final = self.snapshot(wid)
+        self.assertTrue(all(step["status"] == StepStatus.COMPLETED.value for step in final["steps"]))
 
     def test_local_task_planning_does_not_create_unnecessary_external_approval(self):
         workflow = self.manager.create("task_orchestration", "Break my study goal into tasks")
