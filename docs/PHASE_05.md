@@ -60,7 +60,7 @@ Location: \`android-app/\`
 
 ## Build
 
-From this directory, with Android SDK platform 37, Android build tools 36.0.0, JDK 17 and Gradle 9.6.0 installed:
+From this directory, with Android SDK platform 36, Android build tools 36.0.0, JDK 17 and Gradle 9.6.0 installed:
 
 \`\`\`bash
 gradle assembleDebug
