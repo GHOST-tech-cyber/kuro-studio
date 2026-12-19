@@ -23,6 +23,20 @@ class ProductSearchIntentParserTest {
     }
 
     @Test
+    fun parsesGamingKeyboardSearchWithPollingRateAndTrailingShowMeRequest() {
+        val proposal = ProductSearchIntentParser.parse(
+            "Open Amazon, find best 8K polling rate gaming keyboard under 8K. Show me that",
+        )
+
+        assertNotNull(proposal)
+        assertTrue(proposal!!.query.contains("8K polling rate"))
+        assertTrue(proposal.query.contains("gaming keyboard"))
+        assertTrue(proposal.query.contains("under 8,000"))
+        assertFalse(proposal.query.contains("show me that", ignoreCase = true))
+        assertTrue(proposal.url.startsWith("https://www.amazon.in/s?k="))
+    }
+
+    @Test
     fun plainAppLaunchIsNotTreatedAsProductResearch() {
         assertNull(ProductSearchIntentParser.parse("open Amazon"))
         assertNull(ProductSearchIntentParser.parse("open YouTube"))
