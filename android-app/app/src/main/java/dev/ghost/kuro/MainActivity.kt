@@ -240,10 +240,10 @@ class MainActivity : ComponentActivity() {
                 .append(" selected file(s) into KURO's temporary Coding workspace.")
             if (skippedBySelectionLimit > 0) append("\\nSkipped ").append(skippedBySelectionLimit).append(" file(s): workspace selection limit is 25.")
             if (messages.isNotEmpty()) {
-                append("\\n\\nNot imported:")
-                messages.take(8).forEach { append("\\n• ").append(it) }
+                append("\n\nNot imported:")
+                messages.take(8).forEach { append("\n• ").append(it) }
             }
-            append("\\n\\nFiles remain on this device in app memory. They are not uploaded or saved by KURO.")
+            append("\n\nFiles remain on this device in app memory. They are not uploaded or saved by KURO.")
         }
     }
 
