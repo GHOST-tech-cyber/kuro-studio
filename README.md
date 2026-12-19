@@ -1,37 +1,64 @@
-# KURO Studio — Phase 1 Foundation
+# KURO Studio — Free-first Personal AI Project
 
-Free-first gaming YouTube studio built from scratch. No existing website is required to convert.
+KURO is being developed as an independent, security-first personal assistant. Development is incremental: deterministic local foundations first, followed by optional AI reasoning and platform adapters. The current core modules do not require an AI API key.
 
-## Included
-- KURO chat using Gemini API (optional `GEMINI_API_KEY`)
-- Public YouTube search using optional `YOUTUBE_API_KEY`
+## Current foundation
+
+| Module | Purpose | Current limit |
+|---|---|---|
+| `kuro_core.py` | PRIDE Kernel prototype: agent registry, explicit permissions, reporting and containment | Simulated agents; not a production security boundary |
+| `kuro_tasks.py` | Deterministic in-memory task registry, dependencies, priorities and worker scheduling | No persistence and no external task execution |
+| `kuro_intents.py` | Stateless command-to-intent planning, app allow-list resolution and risk classification | Small deterministic grammar; no app launching or voice capture |
+
+### Phase documentation
+
+- [Phase 1 — Deterministic Task Engine](docs/PHASE_01.md)
+- [Phase 2 — Intent Router and Safety Gate](docs/PHASE_02.md)
+
+## Run the core tests
+
+The core modules use the Python standard library:
+
+```bash
+python -m unittest -v test_kuro_core.py test_kuro_stress.py test_kuro_tasks.py test_kuro_intents.py
+```
+
+## Security and privacy principles
+
+- Core modules do not contact external services or execute operating-system commands.
+- Task coordination is in memory only. Task titles are not copied into the bounded operational audit events.
+- Intent resolution produces plans; a plan is not authorization to execute.
+- Unknown or ambiguous app requests require clarification.
+- Potentially destructive or externally visible commands are not routed for execution.
+- Future platform adapters must enforce permissions again at the point of action and obtain explicit approval for consequential side effects.
+- These prototypes are not production security boundaries. Do not put passwords, API keys, tokens, or private notes in source files or GitHub.
+
+## Existing Creator Studio prototype
+
+The repository also retains the earlier Streamlit Gaming & YouTube Studio prototype in `app.py`. Its existing functionality is intentionally preserved as a separate prototype:
+
+- Optional KURO chat using Gemini API (`GEMINI_API_KEY`)
+- Optional public YouTube search (`YOUTUBE_API_KEY`)
 - Thumbnail design from uploaded screenshots with text overlay
 - Locally created abstract thumbnail backgrounds
 - Basic MP4 normalization using FFmpeg when available
 - Video blueprint generator and editor-aware instructions
 
-## Deploy on Streamlit Community Cloud
-1. Create a new GitHub repository (e.g. `kuro-studio`).
-2. Upload `app.py`, `requirements.txt`, and `README.md` to the repository root.
-3. Deploy the repository on Streamlit Community Cloud, entry file `app.py`.
-4. In app settings → Secrets, add:
-   ```toml
-   GEMINI_API_KEY = "your_key"
-   YOUTUBE_API_KEY = "optional_key"
-   ```
-5. Create a Gemini key at https://aistudio.google.com/apikey.
-6. Never commit real keys to GitHub.
+### Run the Creator Studio locally
 
-## Run locally on a PC
 Install Python 3.10+ and FFmpeg, make sure `ffmpeg` is on PATH, then:
+
 ```bash
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Limitations
-- Cloud FFmpeg may not be installed or may hit resource limits.
-- Video processing is basic normalization, not AI highlight detection or automatic montage editing.
-- Abstract thumbnails are generated locally and are not AI-generated official game art.
+For Streamlit Community Cloud, use `app.py` as the entry file and add optional secrets only when those integrations are needed. Never commit real keys to GitHub.
+
+## Known limitations
+
+- Android app discovery, voice input, app launching and Windows support are not implemented yet.
+- AI-backed natural-language understanding is not implemented in the core.
+- Task storage is in memory and is lost when the process exits.
+- The Creator Studio's cloud FFmpeg availability and free API quotas depend on external services and may change.
 - Private YouTube analytics require a future authorized OAuth integration.
-- Free API availability, quotas, and terms can change.
