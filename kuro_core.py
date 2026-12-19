@@ -74,11 +74,16 @@ class Agent:
 class PrideKernel:
     """PRIDE: registry, permissions, reports and containment."""
 
-    def __init__(self):
+    def __init__(self, audit_limit: int = 2000, max_reports: int = 5000):
+        for name, value in (("audit_limit", audit_limit), ("max_reports", max_reports)):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+                raise ValueError(f"{name} must be a positive integer")
         self.state = SystemState.NORMAL
         self.agents: dict[str, Agent] = {}
         self.reports: list[dict] = []
         self.audit_log: list[dict] = []
+        self._audit_limit = audit_limit
+        self._max_reports = max_reports
         self._register_workforce()
 
     def _log(self, event, details):
@@ -87,6 +92,8 @@ class PrideKernel:
             "event": event,
             "details": str(details)[:1000],
         })
+        if len(self.audit_log) > self._audit_limit:
+            del self.audit_log[: len(self.audit_log) - self._audit_limit]
 
     def _add(self, agent_id, name, rank, role,
              leader_id=None, permissions=None):
@@ -211,6 +218,8 @@ class PrideKernel:
 
         if report_type not in REPORT_TYPES:
             return {"ok": False, "error": "Invalid report type"}
+        if len(self.reports) >= self._max_reports:
+            return {"ok": False, "error": "Report storage limit reached"}
 
         allowed, reason = self.authorize(agent_id, "reports.submit")
         if not allowed:
