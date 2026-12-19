@@ -6,6 +6,7 @@ enum class KuroSourceLanguage(val label: String) {
     JAVA("Java"),
     JAVASCRIPT("JavaScript"),
     TYPESCRIPT("TypeScript"),
+    C_SHARP("C#"),
     HTML("HTML"),
     CSS("CSS"),
     JSON("JSON"),
@@ -27,6 +28,7 @@ enum class KuroSourceLanguage(val label: String) {
                 "java" -> JAVA
                 "js", "mjs", "cjs" -> JAVASCRIPT
                 "ts", "tsx" -> TYPESCRIPT
+                "cs" -> C_SHARP
                 "jsx" -> JAVASCRIPT
                 "html", "htm" -> HTML
                 "css", "scss", "sass" -> CSS
@@ -122,7 +124,7 @@ class KuroCodeWorkspace {
 
         private val supportedExtensions = setOf(
             "py", "pyw", "kt", "kts", "java", "js", "mjs", "cjs", "ts", "tsx",
-            "jsx", "html", "htm", "css", "scss", "sass", "json", "xml", "md",
+            "jsx", "cs", "html", "htm", "css", "scss", "sass", "json", "xml", "md",
             "markdown", "yml", "yaml", "toml", "sql", "sh", "bash", "txt",
             "ini", "properties", "gradle",
         )
