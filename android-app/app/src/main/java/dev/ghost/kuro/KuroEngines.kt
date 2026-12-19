@@ -76,16 +76,16 @@ class CodingEngine(
         val report = workspace.inspect()
         val context = workspace.contextBundle()
         val contextNote = if (context.omittedFileCount > 0) {
-            "\\n\\nThe bounded reasoning bundle currently fits " + context.files.size +
+            "\n\nThe bounded reasoning bundle currently fits " + context.files.size +
                 " complete files; " + context.omittedFileCount + " file(s) are not included in that bundle."
         } else {
-            "\\n\\nAll imported files fit the bounded reasoning context."
+            "\n\nAll imported files fit the bounded reasoning context."
         }
         return engineResult(
             route.intent, id, name, KuroEngineStatus.LOCAL_ANALYSIS_READY,
             KuroActionRisk.READ_ONLY,
             report.toDisplayText() + contextNote +
-                "\\n\\nThis is a local structural scan only. Full code reasoning, syntax diagnostics, patch generation and test execution require the next provider and sandbox milestones.",
+                "\n\nThis is a local structural scan only. Full code reasoning, syntax diagnostics, patch generation and test execution require the next provider and sandbox milestones.",
         )
     }
 }
