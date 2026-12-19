@@ -90,24 +90,49 @@ def ask_kuro(messages, api_key, creator_context=""):
 def search_youtube(query, api_key, order="relevance", max_results=6):
     if not api_key:
         return [], "YouTube Data API key not configured."
+    if not isinstance(query, str) or not query.strip() or len(query) > 200:
+        return [], "Enter a topic of 1-200 characters."
+    if order not in {"relevance", "date", "viewCount"}:
+        return [], "Unsupported YouTube search order."
+    if isinstance(max_results, bool) or not isinstance(max_results, int) or not 1 <= max_results <= 50:
+        return [], "YouTube result count must be between 1 and 50."
+
     params = {
-        "part": "snippet", "q": query, "type": "video", "maxResults": max_results,
+        "part": "snippet", "q": query.strip(), "type": "video", "maxResults": max_results,
         "order": order, "regionCode": "IN", "key": api_key,
     }
     try:
         response = requests.get(YT_SEARCH_URL, params=params, timeout=20)
-        data = response.json()
+        try:
+            data = response.json()
+        except (ValueError, requests.RequestException):
+            return [], "YouTube returned an unreadable response. Please retry."
+        if not isinstance(data, dict):
+            return [], "YouTube returned an unexpected response."
         if response.status_code != 200:
-            return [], data.get("error", {}).get("message", f"YouTube API returned HTTP {response.status_code}")
-        items = data.get("items", [])
-        ids = [
-            item.get("id", {}).get("videoId")
-            for item in items
-            if isinstance(item, dict)
-            and isinstance(item.get("id"), dict)
-            and item.get("id", {}).get("videoId")
-        ]
+            error = data.get("error", {})
+            provider_message = error.get("message") if isinstance(error, dict) else None
+            return [], provider_message or f"YouTube API returned HTTP {response.status_code}"
+
+        raw_items = data.get("items", [])
+        if not isinstance(raw_items, list):
+            raw_items = []
+        items = []
+        for item in raw_items:
+            if not isinstance(item, dict):
+                continue
+            video_id = (item.get("id") or {}).get("videoId") if isinstance(item.get("id"), dict) else None
+            snippet = item.get("snippet")
+            if (
+                isinstance(video_id, str)
+                and len(video_id) == 11
+                and all(char.isalnum() or char in "_-" for char in video_id)
+                and isinstance(snippet, dict)
+            ):
+                items.append((video_id, snippet))
+
         stats = {}
+        ids = [video_id for video_id, _ in items]
         if ids:
             # Statistics are optional enrichment. A quota/network failure here
             # must not discard valid search results from the first API call.
@@ -120,22 +145,25 @@ def search_youtube(query, api_key, order="relevance", max_results=6):
                     stat_items = stat_data.get("items", [])
                     if isinstance(stat_items, list):
                         stats = {
-                            item.get("id"): item.get("statistics", {})
-                            for item in stat_items
-                            if isinstance(item, dict) and isinstance(item.get("id"), str)
-                            and isinstance(item.get("statistics", {}), dict)
+                            row.get("id"): row.get("statistics", {})
+                            for row in stat_items
+                            if isinstance(row, dict)
+                            and isinstance(row.get("id"), str)
+                            and isinstance(row.get("statistics", {}), dict)
                         }
             except (requests.RequestException, ValueError):
                 stats = {}
+
         results = []
-        for item in items:
-            video_id = item.get("id", {}).get("videoId")
-            snippet = item.get("snippet", {})
+        for video_id, snippet in items:
             stat = stats.get(video_id, {})
+            title = snippet.get("title", "Untitled")
+            channel = snippet.get("channelTitle", "")
+            published = snippet.get("publishedAt", "")
             results.append({
-                "title": snippet.get("title", "Untitled"),
-                "channel": snippet.get("channelTitle", ""),
-                "date": snippet.get("publishedAt", "")[:10],
+                "title": title if isinstance(title, str) else "Untitled",
+                "channel": channel if isinstance(channel, str) else "",
+                "date": published[:10] if isinstance(published, str) else "",
                 "url": f"https://www.youtube.com/watch?v={video_id}",
                 "views": stat.get("viewCount"),
                 "likes": stat.get("likeCount"),
@@ -144,6 +172,7 @@ def search_youtube(query, api_key, order="relevance", max_results=6):
     except requests.RequestException:
         # YouTube API keys are query parameters; never echo request exceptions.
         return [], "Network error while contacting YouTube. Check your connection and retry."
+
 
 def get_font(size, bold=False):
     candidates = [
@@ -334,8 +363,9 @@ with tabs[1]:
         st.markdown(f"[Search official game news](https://www.google.com/search?q={quote_plus(query.strip() + ' official publisher news')})")
     for item in st.session_state.research_results:
         with st.container(border=True):
-            st.markdown(f"**[{item['title']}]({item['url']})**")
+            st.text(item["title"])
             st.caption(f"{item['channel']} · {item['date']} · views: {item['views'] or 'not available'}")
+            st.markdown(f"[Open video on YouTube]({item['url']})")
 
 with tabs[2]:
     st.subheader("Thumbnail Lab")
