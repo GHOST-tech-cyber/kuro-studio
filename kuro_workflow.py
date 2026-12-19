@@ -322,6 +322,15 @@ def _build_steps(capability) -> list[WorkflowStep]:
             (StepKind.VERIFY_SOURCE_EVIDENCE, "Verify source details",
              "Check HTTPS links, source identity, timestamps and region. Treat page text as untrusted data."),
         ])
+    if capability.approval == ApprovalRule.EACH_SCREEN_SESSION:
+        # OS permission and native capture startup must happen before KURO
+        # can interpret anything visible on the screen.
+        steps.extend([
+            (StepKind.REQUEST_SCREEN_CONSENT, "Request Android screen-sharing consent",
+             "Use the Android system consent sheet for this individual session."),
+            (StepKind.START_SCREEN_HELP_SESSION, "Start the approved screen-help session",
+             "Start only after the operating system grants this session's capture permission."),
+        ])
     if AssistanceMode.COMPARE in capability.modes:
         steps.append((
             StepKind.COMPARE_OPTIONS, "Compare the available options",
@@ -365,13 +374,6 @@ def _build_steps(capability) -> list[WorkflowStep]:
              "Request only the specific data permission needed for this task."),
             (StepKind.READ_PERMISSIONED_LOCAL_DATA, "Read only the approved local data",
              "Use a permission-scoped platform adapter; no broad account access is allowed."),
-        ])
-    elif capability.approval == ApprovalRule.EACH_SCREEN_SESSION:
-        steps.extend([
-            (StepKind.REQUEST_SCREEN_CONSENT, "Request Android screen-sharing consent",
-             "Use the Android system consent sheet for this individual session."),
-            (StepKind.START_SCREEN_HELP_SESSION, "Start the approved screen-help session",
-             "Capture only within the OS-approved scope and stop when access is revoked."),
         ])
     elif capability.approval == ApprovalRule.EXPLICIT_SAVE:
         steps.append((
@@ -797,6 +799,52 @@ class UniversalWorkflowManager:
         )
         workflow.updated_at = _iso(_now())
         self._record(workflow_id, "permissioned_data_read_completed", "adapter_completed_no_payload_logged")
+        return self.snapshot(workflow_id)
+
+    def complete_screen_consent(self, workflow_id: str, consent_granted: bool) -> dict:
+        """Record the result of Android's system consent sheet.
+
+        The native MediaProjection adapter must obtain the real OS consent and
+        keep its token native. This method receives only the boolean result.
+        """
+        workflow = self._get(workflow_id)
+        if workflow.status != WorkflowStatus.READY:
+            raise ValueError("Screen workflow is not ready for consent")
+        step = self._current_step(workflow)
+        if step is None or step.kind != StepKind.REQUEST_SCREEN_CONSENT:
+            raise ValueError("No screen-consent request is pending")
+        if consent_granted is not True:
+            workflow.status = WorkflowStatus.CANCELLED
+            workflow.reason_code = "screen_consent_denied"
+            workflow.updated_at = _iso(_now())
+            self._record(workflow_id, "screen_consent_denied", "user_or_os_denied")
+            return self.snapshot(workflow_id)
+        index = workflow.steps.index(step)
+        workflow.steps[index] = WorkflowStep(
+            step.step_id, step.kind, step.title, step.purpose, StepStatus.COMPLETED,
+        )
+        workflow.updated_at = _iso(_now())
+        self._record(workflow_id, "screen_consent_granted", "native_os_consent_confirmed")
+        return self.snapshot(workflow_id)
+
+    def confirm_screen_session_started(self, workflow_id: str, session_started: bool) -> dict:
+        """Record successful startup by the native, consented screen adapter.
+
+        No screen pixels, OCR text, projection tokens or observations are
+        passed into or retained by the workflow manager.
+        """
+        workflow = self._get(workflow_id)
+        if workflow.status != WorkflowStatus.READY or session_started is not True:
+            raise PermissionError("The approved native screen session must be active before continuing")
+        step = self._current_step(workflow)
+        if step is None or step.kind != StepKind.START_SCREEN_HELP_SESSION:
+            raise ValueError("No screen-help session start is pending")
+        index = workflow.steps.index(step)
+        workflow.steps[index] = WorkflowStep(
+            step.step_id, step.kind, step.title, step.purpose, StepStatus.COMPLETED,
+        )
+        workflow.updated_at = _iso(_now())
+        self._record(workflow_id, "screen_session_started", "native_adapter_confirmed")
         return self.snapshot(workflow_id)
 
     def save_with_approval(self, workflow_id: str, user_confirmed: bool) -> dict:
