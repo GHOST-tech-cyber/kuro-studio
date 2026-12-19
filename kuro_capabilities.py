@@ -252,9 +252,15 @@ class CapabilityRegistry:
             descriptor.sensitive_data,
         )):
             raise ValueError("Capability flags must be booleans")
-        if isinstance(descriptor.examples, (str, bytes)) or not isinstance(descriptor.examples, (tuple, list)) or len(descriptor.examples) > 20:
-            raise ValueError("Capability examples must be a collection of at most 20 strings")
-        if any(not isinstance(example, str) or not example.strip() or len(example) > 300 for example in descriptor.examples):
+        if isinstance(descriptor.examples, (str, bytes)):
+            raise ValueError("Capability examples must be a collection of strings, not one string")
+        try:
+            examples = tuple(descriptor.examples)
+        except TypeError as exc:
+            raise ValueError("Capability examples must be an iterable of strings") from exc
+        if len(examples) > 20:
+            raise ValueError("A capability can contain at most 20 examples")
+        if any(not isinstance(example, str) or not example.strip() or len(example) > 300 for example in examples):
             raise ValueError("Capability examples must be non-empty strings of at most 300 characters")
         if not isinstance(descriptor.default_retention, str) or not descriptor.default_retention.strip() or len(descriptor.default_retention) > 40:
             raise ValueError("Capability retention label must be a bounded string")
@@ -272,7 +278,7 @@ class CapabilityRegistry:
             requires_region=descriptor.requires_region,
             sensitive_data=descriptor.sensitive_data,
             default_retention=descriptor.default_retention,
-            examples=tuple(descriptor.examples),
+            examples=examples,
         )
         self._items[capability_id] = stored
 
