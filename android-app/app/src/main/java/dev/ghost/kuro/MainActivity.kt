@@ -505,7 +505,7 @@ private fun KuroHomeScreen(
                     PermissionLine("Health data", "No Health Connect access requested")
                     HorizontalDivider(color = Color(0xFF2A3A51))
                     Text(
-                        "This preview does not upload commands, app lists or voice recordings. Tasks and messages remain in temporary app memory.",
+                        "This preview does not upload commands, app lists or voice recordings on its own. If you approve a search hand-off, the search phrase is sent to the selected browser or marketplace. Tasks and messages remain in temporary app memory.",
                         fontSize = 11.sp,
                         lineHeight = 16.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
