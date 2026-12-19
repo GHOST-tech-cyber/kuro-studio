@@ -758,6 +758,28 @@ class UniversalWorkflowManager:
         self._record(workflow_id, "local_permission_approved", "user_confirmed_specific_scope")
         return self.snapshot(workflow_id)
 
+    def complete_permissioned_data_read(self, workflow_id: str, read_completed: bool) -> dict:
+        """Record completion by a permission-scoped platform data adapter.
+
+        The adapter must perform the actual read after the preceding approval,
+        return only the minimum required result to its caller, and must not pass
+        health-record contents to this workflow manager. This method records
+        completion metadata only; it does not read or store health data.
+        """
+        workflow = self._get(workflow_id)
+        if workflow.status != WorkflowStatus.READY or read_completed is not True:
+            raise PermissionError("A successful, previously approved local-data read is required")
+        step = self._current_step(workflow)
+        if step is None or step.kind != StepKind.READ_PERMISSIONED_LOCAL_DATA:
+            raise ValueError("No permissioned local-data read is pending")
+        index = workflow.steps.index(step)
+        workflow.steps[index] = WorkflowStep(
+            step.step_id, step.kind, step.title, step.purpose, StepStatus.COMPLETED,
+        )
+        workflow.updated_at = _iso(_now())
+        self._record(workflow_id, "permissioned_data_read_completed", "adapter_completed_no_payload_logged")
+        return self.snapshot(workflow_id)
+
     def save_with_approval(self, workflow_id: str, user_confirmed: bool) -> dict:
         """Complete an explicitly approved save step; this manager stores no note."""
         workflow = self._get(workflow_id)
