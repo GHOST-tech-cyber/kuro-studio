@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 from typing import Iterable
+import re
 
 
 class AssistanceDomain(str, Enum):
@@ -85,6 +86,9 @@ def _cap(
     sensitive: bool = False,
     examples: Iterable[str] = (),
 ) -> CapabilityDescriptor:
+    if isinstance(examples, bytes):
+        raise ValueError("Capability examples must be text")
+    example_items = (examples,) if isinstance(examples, str) else tuple(examples)
     return CapabilityDescriptor(
         capability_id=capability_id,
         domain=domain,
@@ -96,7 +100,7 @@ def _cap(
         requires_fresh_sources=fresh,
         requires_region=region,
         sensitive_data=sensitive,
-        examples=tuple(examples),
+        examples=example_items,
     )
 
 
@@ -230,7 +234,7 @@ class CapabilityRegistry:
         if not isinstance(descriptor, CapabilityDescriptor):
             raise TypeError("Only CapabilityDescriptor instances can be registered")
         capability_id = descriptor.capability_id
-        if not isinstance(capability_id, str) or not __import__("re").fullmatch(r"[a-z][a-z0-9_]{0,79}", capability_id):
+        if not isinstance(capability_id, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,79}", capability_id):
             raise ValueError("Capability ID must be a lowercase identifier of 1-80 characters")
         if capability_id in self._items:
             raise ValueError(f"Duplicate capability ID: {capability_id}")
