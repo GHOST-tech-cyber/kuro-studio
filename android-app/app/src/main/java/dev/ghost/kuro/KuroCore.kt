@@ -174,15 +174,20 @@ class KuroIntentRouter {
 
 class KuroSafetyGate {
     private val prohibitedAction = Regex(
-        "(?:^|\\band\\s+|[,;]\\s*)(?:please\\s+)?(?:add\\s+.+?\\s+to\\s+cart|buy\\s+now|purchase(?:\\s+.+)?|pay\\s+now|submit\\s+order|place\\s+order|accept\\s+terms|delete\\s+all\\s+files|format\\s+(?:my\\s+)?phone|transfer\\s+money|send\\s+payment)\\b",
+        "(?:^|\\band\\s+|[,;]\\s*)(?:please\\s+)?(?:add\\s+.+?\\s+to\\s+cart|buy(?:\\s+.+)?|purchase(?:\\s+.+)?|pay(?:\\s+now|\\s+the\\s+.+)?|submit\\s+order|place\\s+order|accept\\s+terms|delete\\s+all\\s+files|format\\s+(?:my\\s+)?phone|transfer\\s+money|send\\s+payment)\\b",
         RegexOption.IGNORE_CASE,
     )
 
     fun evaluate(text: String): KuroSafetyDecision {
-        if (prohibitedAction.containsMatchIn(text.trim())) {
+        val blocked = prohibitedAction.find(text.trim())
+        if (blocked != null) {
+            val destructive = Regex(
+                "\\b(delete\\s+all\\s+files|format\\s+(?:my\\s+)?phone)\\b",
+                RegexOption.IGNORE_CASE,
+            ).containsMatchIn(blocked.value)
             return KuroSafetyDecision(
                 allowed = false,
-                risk = KuroActionRisk.FINANCIAL,
+                risk = if (destructive) KuroActionRisk.DESTRUCTIVE else KuroActionRisk.FINANCIAL,
                 reason = "consequential_action_not_supported",
             )
         }
