@@ -10,7 +10,7 @@ The Android preview previously handled every command starting with `open` as an 
 - Extract the product phrase and a simple budget expression such as `under 8K`.
 - Prepare an HTTPS Amazon search URL.
 - Show the marketplace, search phrase and limits before any hand-off.
-- Require a separate tap on **Open Amazon search** before Android receives the URL.
+- Require a separate tap on **Open search** before Android receives the URL.
 - Keep plain commands such as `open Amazon` and `open YouTube` on the existing exact-app-launch path.
 
 ## Important limits
