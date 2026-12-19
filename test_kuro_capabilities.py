@@ -74,6 +74,12 @@ class CapabilityRegistryTests(unittest.TestCase):
                 **{**descriptor.__dict__, "requires_region": 1}
             ))
 
+    def test_single_example_string_is_kept_as_one_example(self):
+        membership = self.registry.get("membership_comparison")
+        checkout = self.registry.get("checkout_handoff")
+        self.assertEqual(membership.examples, ("Compare the monthly and annual membership plans.",))
+        self.assertEqual(checkout.examples, ("Show the final membership summary and open checkout after I confirm.",))
+
     def test_registry_snapshots_mutable_modes_and_examples(self):
         descriptor = default_capabilities()[0]
         modes = list(descriptor.modes)
