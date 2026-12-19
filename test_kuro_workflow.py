@@ -324,6 +324,13 @@ class UniversalWorkflowManagerTests(unittest.TestCase):
         self.manager.approve_local_permission(wid, True)
         next_step = self.current(wid)
         self.assertEqual(next_step["kind"], StepKind.READ_PERMISSIONED_LOCAL_DATA.value)
+        with self.assertRaises(PermissionError):
+            self.manager.complete_permissioned_data_read(wid, False)
+        completed = self.manager.complete_permissioned_data_read(wid, True)
+        self.assertEqual(completed["status"], WorkflowStatus.READY.value)
+        self.assertTrue(all(step["status"] == StepStatus.COMPLETED.value for step in completed["steps"]))
+        finished = self.manager.complete_non_handoff_workflow(wid)
+        self.assertEqual(finished["status"], WorkflowStatus.COMPLETED.value)
 
     def test_screen_help_workflow_requests_session_consent_not_checkout(self):
         workflow = self.manager.create("screen_explanation", "Explain a question on screen")
