@@ -226,7 +226,7 @@ class CapabilityRouter:
         ),
         "membership_comparison": (
             "membership", "subscription", "monthly plan", "annual plan",
-            "premium plan", "renewal", "subscribe",
+            "premium plan", "membership plans", "subscription plans", "renewal", "subscribe",
         ),
         "recipe_guidance": (
             "recipe", "cook", "cooking", "ingredients", "meal idea",
