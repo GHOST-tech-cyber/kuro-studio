@@ -90,6 +90,10 @@ class AppCatalog:
             return entries[0], entries
         return None, entries
 
+    def get_by_id(self, app_id: str) -> AppEntry | None:
+        """Return an allow-listed app by its platform ID, without fuzzy matching."""
+        return self._apps.get(str(app_id))
+
     def names(self) -> tuple[str, ...]:
         return tuple(sorted(app.display_name for app in self._apps.values()))
 
