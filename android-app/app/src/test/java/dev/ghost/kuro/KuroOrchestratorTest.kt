@@ -49,6 +49,14 @@ class KuroOrchestratorTest {
     }
 
     @Test
+    fun dedicatedCodingAreaRoutesOpenEndedDevelopmentRequests() {
+        val result = core.process("I want to build a mobile app", KuroArea.CODING)
+
+        assertEquals(KuroCommandIntent.CODING_HELP, result.intent)
+        assertEquals("coding", result.engineId)
+    }
+
+    @Test
     fun researchAndLearningUseDifferentEngines() {
         assertEquals("research", core.process("Research current Android privacy options", KuroArea.DISCOVER).engineId)
         assertEquals("learning", core.process("Explain Python variables", KuroArea.DISCOVER).engineId)
