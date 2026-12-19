@@ -7,7 +7,7 @@ MediaProjection consent for every session and provide an OS-issued receipt.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from enum import Enum
 import uuid
 
@@ -86,8 +86,9 @@ class ScreenShareController:
             approved = datetime.fromisoformat(receipt.approved_at.replace("Z", "+00:00"))
         except (ValueError, AttributeError) as exc:
             raise PermissionError("Consent receipt timestamp is invalid") from exc
-        if approved.tzinfo is None or approved > datetime.now(timezone.utc):
-            raise PermissionError("Consent receipt must have a valid timezone-aware approval timestamp")
+        now = datetime.now(timezone.utc)
+        if approved.tzinfo is None or approved > now or now - approved.astimezone(timezone.utc) > timedelta(minutes=5):
+            raise PermissionError("Consent receipt must be recent and have a valid timezone-aware approval timestamp")
         if not isinstance(receipt.scope, CaptureScope):
             raise PermissionError("Capture scope is invalid")
         if len(self._used_receipts) >= 1000:
