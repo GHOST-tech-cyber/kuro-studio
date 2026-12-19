@@ -152,10 +152,10 @@ class UniversalWorkflowManagerTests(unittest.TestCase):
 
     def test_verified_sources_required_before_verify_step_completion(self):
         wid = self.product["workflow_id"]
-        self.manager.complete_step(wid, "step_01")
-        self.manager.complete_step(wid, "step_02")
+        for step_id in ("step_01", "step_02", "step_03", "step_04"):
+            self.manager.complete_step(wid, step_id)
         with self.assertRaises(ValueError):
-            self.manager.complete_step(wid, "step_03")
+            self.manager.complete_step(wid, "step_05")
 
     def test_compare_requires_at_least_two_evidence_records(self):
         wid = self.product["workflow_id"]
@@ -249,9 +249,11 @@ class UniversalWorkflowManagerTests(unittest.TestCase):
         receipt = self.manager.approve_handoff(wid, True)
         result = self.manager.execute_handoff(wid, receipt, None)
         self.assertEqual(result.status, HandoffStatus.ADAPTER_UNAVAILABLE)
-        # Approval was deliberately consumed before adapter lookup.
-        retry = self.manager.execute_handoff(wid, receipt, FakeBrowser())
-        self.assertEqual(retry.status, HandoffStatus.REJECTED)
+        # No action happened, so the short-lived approval remains usable.
+        retry_browser = FakeBrowser()
+        retry = self.manager.execute_handoff(wid, receipt, retry_browser)
+        self.assertEqual(retry.status, HandoffStatus.OPENED)
+        self.assertEqual(retry_browser.urls, ["https://amazon.in/product/123"])
 
     def test_browser_failure_does_not_claim_success_or_reuse_approval(self):
         wid = self.product["workflow_id"]
@@ -299,6 +301,52 @@ class UniversalWorkflowManagerTests(unittest.TestCase):
         receipt = self.manager.approve_handoff(wid, True)
         self.manager.cancel(wid)
         self.assertEqual(self.manager.execute_handoff(wid, receipt, FakeBrowser()).status, HandoffStatus.REJECTED)
+
+
+    def test_health_record_workflow_uses_local_permission_not_browser_handoff(self):
+        workflow = self.manager.create("health_record_context", "Summarise my permitted step count")
+        wid = workflow["workflow_id"]
+        kinds = [StepKind(step["kind"]) for step in workflow["steps"]]
+        self.assertIn(StepKind.REQUEST_USER_PERMISSION, kinds)
+        self.assertIn(StepKind.READ_PERMISSIONED_LOCAL_DATA, kinds)
+        self.assertNotIn(StepKind.OPEN_EXTERNAL_PAGE, kinds)
+        with self.assertRaises(PermissionError):
+            self.manager.approve_local_permission(wid, False)
+        pending = next(step for step in self.snapshot(wid)["steps"]
+                       if step["kind"] == StepKind.REQUEST_USER_PERMISSION.value)
+        self.manager.approve_local_permission(wid, True)
+        next_step = self.current(wid)
+        self.assertEqual(next_step["kind"], StepKind.READ_PERMISSIONED_LOCAL_DATA.value)
+
+    def test_screen_help_workflow_requests_session_consent_not_checkout(self):
+        workflow = self.manager.create("screen_explanation", "Explain a question on screen")
+        kinds = [StepKind(step["kind"]) for step in workflow["steps"]]
+        self.assertIn(StepKind.REQUEST_SCREEN_CONSENT, kinds)
+        self.assertIn(StepKind.START_SCREEN_HELP_SESSION, kinds)
+        self.assertNotIn(StepKind.REQUEST_APPROVAL, kinds)
+        self.assertNotIn(StepKind.OPEN_EXTERNAL_PAGE, kinds)
+
+    def test_learning_note_workflow_uses_explicit_save_gate(self):
+        workflow = self.manager.create("screen_learning_note", "Save the explanation I selected")
+        wid = workflow["workflow_id"]
+        kinds = [StepKind(step["kind"]) for step in workflow["steps"]]
+        self.assertIn(StepKind.SAVE_WITH_APPROVAL, kinds)
+        self.assertNotIn(StepKind.OPEN_EXTERNAL_PAGE, kinds)
+        while True:
+            step = self.current(wid)
+            if StepKind(step["kind"]) == StepKind.SAVE_WITH_APPROVAL:
+                break
+            self.manager.complete_step(wid, step["step_id"])
+        with self.assertRaises(PermissionError):
+            self.manager.save_with_approval(wid, False)
+        self.manager.save_with_approval(wid, True)
+        self.assertEqual(self.current(wid), None)
+
+    def test_local_task_planning_does_not_create_unnecessary_external_approval(self):
+        workflow = self.manager.create("task_orchestration", "Break my study goal into tasks")
+        kinds = [StepKind(step["kind"]) for step in workflow["steps"]]
+        self.assertNotIn(StepKind.REQUEST_APPROVAL, kinds)
+        self.assertNotIn(StepKind.OPEN_EXTERNAL_PAGE, kinds)
 
     def test_non_handoff_guide_workflow_can_complete(self):
         workflow = self.manager.create("concept_explainer", "Explain Python variables")
