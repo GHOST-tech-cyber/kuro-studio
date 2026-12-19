@@ -21,4 +21,4 @@ jobs:
           python-version: "3.11"
 
       - name: Run test suite
-        run: python -m unittest -v test_kuro_core.py test_kuro_stress.py test_kuro_intents.py
+        run: python -m unittest -v test_kuro_core.py test_kuro_stress.py test_kuro_tasks.py test_kuro_intents.py
