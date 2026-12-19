@@ -19,10 +19,10 @@ Add user-in-the-loop workflows for memberships and web navigation, simple exerci
 - Explains setup, movement steps, form cues, common mistakes and basic stop signals.
 - Creates a YouTube search link for the user to inspect and choose from; it does not claim that a particular video was vetted.
 - Defines a provider contract for region-specific movie/streaming availability.
-- Never invents where a movie is available. Without a live provider, the result explicitly says provider unavailable.
+- Never invents where a movie is available. Availability records must be region-matched, HTTPS-linked and checked within the last 7 days. Without a live provider, the result explicitly says provider unavailable.
 
 ### \`kuro_screen.py\` — screen-help consent lifecycle
-- Requires a fresh Android platform-consent receipt for each session.
+- Requires a fresh Android platform-consent receipt (no older than 5 minutes) for each session and rejects reuse.
 - Rejects reused receipts and simultaneous sessions.
 - Accepts recognised text only during an active session.
 - Clears live screen text when the session stops.
