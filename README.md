@@ -27,13 +27,14 @@ KURO is being developed as an independent, security-first personal assistant. De
 - [Phase 7C — Coding Workspace and Local Project Inventory](docs/PHASE_07C.md)
 - [Phase 7D — App Launch and Amazon Hand-off Reliability](docs/PHASE_07D.md)
 - [Repository-wide audit — findings, fixes and remaining limitations](docs/REPOSITORY_AUDIT.md)
+- [KURO product and engineering roadmap](docs/ROADMAP.md)
 
 ## Run the core tests
 
 The core modules use the Python standard library:
 
 ```bash
-python -m unittest -v test_kuro_core.py test_kuro_stress.py test_kuro_tasks.py test_kuro_intents.py test_kuro_runtime.py
+python -m unittest discover -v -p "test_*.py"
 ```
 
 ## Security and privacy principles
