@@ -75,6 +75,7 @@ class MainActivity : ComponentActivity() {
     private val appCatalog by lazy { AndroidAppCatalog(this) }
     private val actionGateway by lazy { AndroidActionGateway(this) }
     private val localTasks = mutableStateListOf<String>()
+    private val kuroCore by lazy { KuroCoreFactory.create() }
     private var proposedProductSearch: ProductSearchHandoff? = null
     private var speechRecognizer: SpeechRecognizer? = null
 
@@ -99,13 +100,21 @@ class MainActivity : ComponentActivity() {
         val normalized = command.lowercase(Locale.ROOT)
         proposedProductSearch = null
 
-        ProductSearchIntentParser.parse(command)?.let { proposal ->
-            proposedProductSearch = proposal
-            return "I recognised this as a product-search request.\n\n" +
-                "Marketplace: " + proposal.marketplaceName + "\n" +
-                "Search phrase: " + proposal.query + "\n" +
-                "Destination: https://" + proposal.host + "\n\n" +
-                "This preview can prepare and open the search after your approval, but it cannot read listings, verify live prices or specifications, or compare products yet. Tap Open search only when you are ready. No cart or payment action will be performed."
+        val routed = kuroCore.process(command, KuroArea.valueOf(selectedArea.name))
+        when (routed.intent) {
+            KuroCommandIntent.PRODUCT_SEARCH -> {
+                proposedProductSearch = routed.productSearch
+                return routed.message
+            }
+            KuroCommandIntent.SHOPPING_QUERY,
+            KuroCommandIntent.CODING_HELP,
+            KuroCommandIntent.RESEARCH,
+            KuroCommandIntent.LEARNING,
+            KuroCommandIntent.DOMAIN_GUIDANCE,
+            KuroCommandIntent.UNKNOWN -> {
+                return routed.engineName + "\\n\\n" + routed.message
+            }
+            else -> Unit
         }
 
         if (normalized == "show apps" || normalized == "list apps" || normalized == "show installed apps") {
