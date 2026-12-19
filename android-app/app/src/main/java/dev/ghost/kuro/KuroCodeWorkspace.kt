@@ -140,7 +140,7 @@ class KuroCodeWorkspace {
             "(?m)\\b(?:console\\.log|debugger|println\\s*\\(|print\\s*\\(|Log\\.[dvi]\\s*\\()",
         )
         private val possibleSecretPattern = Regex(
-            """(?i)\\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|password)\\b\\s*[:=]\\s*["'][^"']{8,}["']"""
+            """(?i)\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|password)\b\s*[:=]\s*["'][^"']{8,}["']"""
         )
     }
 
@@ -172,7 +172,7 @@ class KuroCodeWorkspace {
         if (source.length > MAX_FILE_CHARACTERS) {
             return KuroCodeImportOutcome(false, cleanName, "File is larger than the 120,000-character limit.")
         }
-        if ('\\u0000' in source) {
+        if (source.any { it == 0.toChar() }) {
             return KuroCodeImportOutcome(false, cleanName, "The selected file appears to be binary, not text.")
         }
         if (files.size >= MAX_FILES) {
@@ -184,7 +184,7 @@ class KuroCodeWorkspace {
 
         val uniqueName = uniqueName(cleanName)
         val lines = if (source.isEmpty()) 0 else {
-            source.count { it == '\\n' } + if (source.endsWith("\\n")) 0 else 1
+            source.count { it == '\n' } + if (source.endsWith("\n")) 0 else 1
         }
         val summary = KuroCodeFileSummary(
             name = uniqueName,
@@ -206,7 +206,6 @@ class KuroCodeWorkspace {
         val summaries = summaries()
         val sourceValues = files.values.map { it.source }
         val languageCounts = summaries.groupingBy { it.language }.eachCount()
-        val loweredNames = summaries.map { it.name.lowercase() }
         val entryPoints = summaries
             .filter { it.name.substringAfterLast('/').lowercase() in entryPointNames }
             .map { it.name }
