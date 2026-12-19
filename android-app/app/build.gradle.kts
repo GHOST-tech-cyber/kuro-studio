@@ -11,8 +11,8 @@ android {
         applicationId = "dev.ghost.kuro"
         minSdk = 28
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.7.1"
+        versionCode = 5
+        versionName = "0.7.2"
     }
 
     buildFeatures {
