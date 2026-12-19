@@ -23,7 +23,7 @@ class PrideStressTests(unittest.TestCase):
 
         for i in range(1000):
             result = self.kernel.submit_report(
-                "KURO-07",
+                "KURO-14",
                 "diagnostic",
                 f"Simulated stress report {i}",
             )
