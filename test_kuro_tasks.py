@@ -163,6 +163,21 @@ class TaskEngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.engine.wait_for_user(task_id, assignment["worker_id"], "Contains spaces")
 
+    def test_task_and_worker_registries_have_explicit_limits(self):
+        engine = TaskEngine(max_tasks=1, max_workers=1)
+        engine.register_worker("only-worker", {"research"})
+        with self.assertRaises(RuntimeError):
+            engine.register_worker("second-worker", {"research"})
+        engine.create_task("first task", {"research"})
+        with self.assertRaises(RuntimeError):
+            engine.create_task("second task", {"research"})
+
+    def test_registry_limits_must_be_bounded_integers(self):
+        with self.assertRaises(ValueError):
+            TaskEngine(max_tasks=True)
+        with self.assertRaises(ValueError):
+            TaskEngine(max_workers=0)
+
     def test_non_string_titles_worker_ids_and_capabilities_are_rejected(self):
         with self.assertRaises(ValueError):
             self.engine.create_task(None)
