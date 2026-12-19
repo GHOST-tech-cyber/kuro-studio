@@ -289,8 +289,8 @@ class TaskEngine:
             if isinstance(progress_step, bool) or not isinstance(progress_step, int) or progress_step < task.progress_step:
                 raise ValueError("progress_step must be an integer that never moves backwards")
             task.progress_step = progress_step
-        self._release_worker(task)
         self._transition(task, TaskStatus.PAUSED)
+        self._release_worker(task)
 
     def resume_task(self, task_id: str) -> None:
         task = self._require_task(task_id)
@@ -305,8 +305,8 @@ class TaskEngine:
         worker = self._require_worker(worker_id)
         self._require_owner(task, worker)
         reason_code = _validate_code(reason_code, "reason_code")
-        self._release_worker(task)
         self._transition(task, TaskStatus.WAITING_FOR_USER, reason_code=reason_code)
+        self._release_worker(task)
 
     def resume_after_user(self, task_id: str) -> None:
         task = self._require_task(task_id)
@@ -320,8 +320,8 @@ class TaskEngine:
         task = self._require_task(task_id)
         worker = self._require_worker(worker_id)
         self._require_owner(task, worker)
-        self._release_worker(task)
         self._transition(task, TaskStatus.SUCCEEDED)
+        self._release_worker(task)
         task.finished_at = _now()
         self.refresh_readiness()
 
@@ -330,8 +330,8 @@ class TaskEngine:
         worker = self._require_worker(worker_id)
         self._require_owner(task, worker)
         reason_code = _validate_code(reason_code, "reason_code")
-        self._release_worker(task)
         self._transition(task, TaskStatus.FAILED, reason_code=reason_code)
+        self._release_worker(task)
         task.finished_at = _now()
         self.refresh_readiness()
 
@@ -340,8 +340,8 @@ class TaskEngine:
         if task.status in TERMINAL_TASK_STATES:
             raise ValueError("Terminal tasks cannot be cancelled again")
         reason_code = _validate_code(reason_code, "reason_code")
-        self._release_worker(task)
         self._transition(task, TaskStatus.CANCELLED, reason_code=reason_code)
+        self._release_worker(task)
         task.finished_at = _now()
         self.refresh_readiness()
 
@@ -353,8 +353,8 @@ class TaskEngine:
             return
         if worker.current_task_id:
             task = self._require_task(worker.current_task_id)
-            task.assigned_worker_id = None
             self._transition(task, TaskStatus.BLOCKED, reason_code="worker_quarantined")
+            task.assigned_worker_id = None
             worker.current_task_id = None
         worker.status = WorkerStatus.QUARANTINED
         self._record("worker_quarantined", worker_id=worker_id, reason_code=reason_code)
