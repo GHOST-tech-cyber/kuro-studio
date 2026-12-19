@@ -8,26 +8,26 @@ KURO is being developed as an independent, security-first personal assistant. De
 |---|---|---|
 | `kuro_core.py` | PRIDE Kernel prototype: agent registry, explicit permissions, reporting and containment | Simulated agents; not a production security boundary |
 | `kuro_tasks.py` | Deterministic in-memory task registry, dependencies, priorities and worker scheduling | No persistence and no external task execution |
-| `kuro_intents.py` | Stateless command-to-intent planning, app allow-list resolution and risk classification | Small deterministic grammar; no app launching or voice capture |
+| `kuro_intents.py` | Stateless command-to-intent planning, app allow-list resolution and risk classification | Small deterministic grammar; no voice capture |\n| `kuro_runtime.py` | Policy-checked gateway connecting supported intents to the task engine and optional app-launch adapter | No real Android/Windows adapter yet; unsupported and risky actions are denied |
 
 ### Phase documentation
 
 - [Phase 1 — Deterministic Task Engine](docs/PHASE_01.md)
-- [Phase 2 — Intent Router and Safety Gate](docs/PHASE_02.md)
+- [Phase 2 — Intent Router and Safety Gate](docs/PHASE_02.md)\n- [Phase 3 — Policy-Checked Runtime Gateway](docs/PHASE_03.md)
 
 ## Run the core tests
 
 The core modules use the Python standard library:
 
 ```bash
-python -m unittest -v test_kuro_core.py test_kuro_stress.py test_kuro_tasks.py test_kuro_intents.py
+python -m unittest -v test_kuro_core.py test_kuro_stress.py test_kuro_tasks.py test_kuro_intents.py test_kuro_runtime.py
 ```
 
 ## Security and privacy principles
 
 - Core modules do not contact external services or execute operating-system commands.
 - Task coordination is in memory only. Task titles are not copied into the bounded operational audit events.
-- Intent resolution produces plans; a plan is not authorization to execute.
+- Intent resolution produces plans; the runtime applies a default-deny policy before dispatch.\n- Only an explicit allow-list of low-risk local operations is currently supported.
 - Unknown or ambiguous app requests require clarification.
 - Potentially destructive or externally visible commands are not routed for execution.
 - Future platform adapters must enforce permissions again at the point of action and obtain explicit approval for consequential side effects.
@@ -57,7 +57,7 @@ For Streamlit Community Cloud, use `app.py` as the entry file and add optional s
 
 ## Known limitations
 
-- Android app discovery, voice input, app launching and Windows support are not implemented yet.
+- Android app discovery, voice input, and real Android/Windows app-launch adapters are not implemented yet. The runtime exposes an adapter interface and fails closed when no adapter is configured.
 - AI-backed natural-language understanding is not implemented in the core.
 - Task storage is in memory and is lost when the process exits.
 - The Creator Studio's cloud FFmpeg availability and free API quotas depend on external services and may change.
