@@ -105,7 +105,9 @@ def default_capabilities() -> tuple[CapabilityDescriptor, ...]:
     return (
         _cap("product_research", AssistanceDomain.SHOPPING, "Product research",
              "Find products that match the user's requirements and budget.",
-             (AssistanceMode.RESEARCH, AssistanceMode.COMPARE),
+             (AssistanceMode.RESEARCH, AssistanceMode.COMPARE, AssistanceMode.EXPLAIN,
+              AssistanceMode.PREPARE, AssistanceMode.HANDOFF),
+             ActionRisk.EXTERNAL_VISIBLE, ApprovalRule.USER_BEFORE_HANDOFF,
              fresh=True, region=True,
              examples=("Find a Hall-effect keyboard under ₹8,000 on Amazon.",
                        "Compare two phones by camera, battery and update support.")),
