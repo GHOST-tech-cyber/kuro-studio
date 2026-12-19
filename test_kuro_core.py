@@ -155,6 +155,16 @@ class TestPrideKernel(unittest.TestCase):
         )
         self.assertFalse(result["ok"])
 
+    def test_quarantined_agent_must_enter_recovery_before_restoration(self):
+        self.pride.quarantine("KURO-07", "Containment")
+        result = self.pride.complete_recovery("KURO-07", verified=True)
+        self.assertFalse(result["ok"])
+        self.assertEqual(self.pride.agents["KURO-07"].status, AgentStatus.QUARANTINED)
+        self.pride.begin_recovery("KURO-07")
+        restored = self.pride.complete_recovery("KURO-07", verified=True)
+        self.assertTrue(restored["ok"])
+        self.assertEqual(self.pride.agents["KURO-07"].status, AgentStatus.READY)
+
     def test_verified_recovery_restores_agent_status(self):
         self.pride.begin_recovery("KURO-07")
         result = self.pride.complete_recovery(
