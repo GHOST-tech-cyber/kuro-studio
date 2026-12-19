@@ -32,6 +32,14 @@ class KuroOrchestratorTest {
     }
 
     @Test
+    fun capitalisedAmazonLaunchCommandStillRoutesToDeviceEngine() {
+        val result = core.process("Open Amazon", KuroArea.DISCOVER)
+
+        assertEquals(KuroCommandIntent.LAUNCH_APP, result.intent)
+        assertEquals("device", result.engineId)
+    }
+
+    @Test
     fun appListAndTaskCommandsUseTheirSpecialistEngines() {
         assertEquals("device", core.process("show apps", KuroArea.DEVICE).engineId)
         assertEquals("productivity", core.process("create task: Study Python", KuroArea.PRODUCTIVITY).engineId)
