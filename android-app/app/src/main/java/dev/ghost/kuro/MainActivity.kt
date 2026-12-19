@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -54,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.io.InputStreamReader
 import java.util.Locale
 
 enum class AssistantArea(val title: String, val description: String) {
@@ -76,7 +79,8 @@ class MainActivity : ComponentActivity() {
     private val appCatalog by lazy { AndroidAppCatalog(this) }
     private val actionGateway by lazy { AndroidActionGateway(this) }
     private val localTasks = mutableStateListOf<String>()
-    private val kuroCore by lazy { KuroCoreFactory.create() }
+    private val codeWorkspace by lazy { KuroCodeWorkspace() }
+    private val kuroCore by lazy { KuroCoreFactory.create(codeWorkspace) }
     private var proposedProductSearch: ProductSearchHandoff? = null
     private var speechRecognizer: SpeechRecognizer? = null
 
@@ -88,6 +92,9 @@ class MainActivity : ComponentActivity() {
                     onCommand = ::handleCommand,
                     onPendingHandoff = { proposedProductSearch },
                     onHandoffApproved = ::openApprovedHandoff,
+                    onImportCodeFiles = ::importCodeFiles,
+                    onGetCodeFiles = { codeWorkspace.summaries() },
+                    onClearCodeFiles = ::clearCodeWorkspace,
                     onVoiceRequested = ::startOnDeviceSpeech,
                 )
             }
@@ -178,6 +185,73 @@ class MainActivity : ComponentActivity() {
     private fun openApprovedHandoff(url: String): Boolean =
         actionGateway.openHttpsUrl(url)
 
+    private fun importCodeFiles(uris: List<Uri>): String {
+        if (uris.isEmpty()) return "No files selected."
+        var imported = 0
+        val messages = mutableListOf<String>()
+
+        for (uri in uris.take(KuroCodeWorkspace.MAX_FILES)) {
+            val displayName = runCatching {
+                contentResolver.query(
+                    uri,
+                    arrayOf(OpenableColumns.DISPLAY_NAME),
+                    null,
+                    null,
+                    null,
+                )?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                } ?: uri.lastPathSegment ?: "selected-source.txt"
+            }.getOrDefault("selected-source.txt")
+
+            val outcome = runCatching {
+                val content = contentResolver.openInputStream(uri)
+                    ?: throw IllegalArgumentException("Could not open the selected file.")
+                val source = content.use { stream ->
+                    InputStreamReader(stream, Charsets.UTF_8).use { reader ->
+                        val text = StringBuilder()
+                        val buffer = CharArray(8192)
+                        while (true) {
+                            val count = reader.read(buffer)
+                            if (count < 0) break
+                            if (text.length + count > KuroCodeWorkspace.MAX_FILE_CHARACTERS) {
+                                throw IllegalArgumentException("File is larger than the 120,000-character limit.")
+                            }
+                            text.append(buffer, 0, count)
+                        }
+                        text.toString()
+                    }
+                }
+                codeWorkspace.addFile(displayName, source)
+            }.getOrElse { error ->
+                KuroCodeImportOutcome(
+                    accepted = false,
+                    displayName = displayName,
+                    message = error.message ?: "The selected file could not be read.",
+                )
+            }
+
+            if (outcome.accepted) imported++
+            else messages += outcome.displayName + ": " + outcome.message
+        }
+
+        val skippedBySelectionLimit = (uris.size - KuroCodeWorkspace.MAX_FILES).coerceAtLeast(0)
+        return buildString {
+            append("Imported ").append(imported).append(" of ").append(uris.size.coerceAtMost(KuroCodeWorkspace.MAX_FILES))
+                .append(" selected file(s) into KURO's temporary Coding workspace.")
+            if (skippedBySelectionLimit > 0) append("\\nSkipped ").append(skippedBySelectionLimit).append(" file(s): workspace selection limit is 25.")
+            if (messages.isNotEmpty()) {
+                append("\\n\\nNot imported:")
+                messages.take(8).forEach { append("\\n• ").append(it) }
+            }
+            append("\\n\\nFiles remain on this device in app memory. They are not uploaded or saved by KURO.")
+        }
+    }
+
+    private fun clearCodeWorkspace(): String {
+        codeWorkspace.clear()
+        return "Coding workspace cleared. Imported source files were removed from temporary app memory."
+    }
+
     private fun startOnDeviceSpeech(onResult: (String) -> Unit, onFailure: (String) -> Unit) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
@@ -261,14 +335,24 @@ private fun KuroHomeScreen(
     onCommand: (String, AssistantArea) -> String,
     onPendingHandoff: () -> ProductSearchHandoff?,
     onHandoffApproved: (String) -> Boolean,
+    onImportCodeFiles: (List<Uri>) -> String,
+    onGetCodeFiles: () -> List<KuroCodeFileSummary>,
+    onClearCodeFiles: () -> String,
     onVoiceRequested: ((String) -> Unit, (String) -> Unit) -> Unit,
 ) {
     var command by remember { mutableStateOf("") }
     var response by remember { mutableStateOf("Your private-first assistant workspace is ready. Try “show apps”, “open Gallery”, or “create task: Study Python”.") }
     var selectedArea by remember { mutableStateOf(AssistantArea.DISCOVER) }
     var pendingHandoff by remember { mutableStateOf<ProductSearchHandoff?>(null) }
+    var codeFiles by remember { mutableStateOf(onGetCodeFiles()) }
     var isListening by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val codeFilePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments(),
+    ) { selectedUris ->
+        response = onImportCodeFiles(selectedUris)
+        codeFiles = onGetCodeFiles()
+    }
     val microphonePermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -353,6 +437,70 @@ private fun KuroHomeScreen(
                     }
                 }
                 Text(selectedArea.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            }
+
+            if (selectedArea == AssistantArea.CODING) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF101827)),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            "CODE WORKSPACE",
+                            color = MaterialTheme.colorScheme.secondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 1.3.sp,
+                        )
+                        Text(
+                            "Select source files from your phone or a connected document provider. KURO checks them locally and keeps them only in temporary memory.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                        )
+                        Button(
+                            onClick = { codeFilePicker.launch(arrayOf("*/*")) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                        ) { Text("Import project files") }
+                        Text(
+                            codeFiles.size.toString() + " / " + KuroCodeWorkspace.MAX_FILES +
+                                " files • " + codeFiles.sumOf { it.characterCount } + " characters",
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp,
+                        )
+                        codeFiles.take(8).forEach { file ->
+                            Text(
+                                file.name + " • " + file.language.label + " • " + file.lineCount + " lines",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 11.sp,
+                            )
+                        }
+                        if (codeFiles.isEmpty()) {
+                            Text("No project files imported yet.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        } else {
+                            Button(
+                                onClick = {
+                                    response = onClearCodeFiles()
+                                    codeFiles = onGetCodeFiles()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF263247)),
+                            ) { Text("Clear workspace") }
+                        }
+                        Text(
+                            "Limits: 25 files, 120,000 characters per file, 1,000,000 characters total. Unsupported file types are skipped.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 10.sp,
+                            lineHeight = 15.sp,
+                        )
+                    }
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
