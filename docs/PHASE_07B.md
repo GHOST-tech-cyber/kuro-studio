@@ -23,11 +23,20 @@ Introduce one central Android-side orchestration layer with replaceable speciali
 - Device side effects remain in the native Android action gateway.
 - Unknown requests ask for clarification instead of guessing.
 
+## First Coding workspace slice
+
+- A user-controlled Android document picker imports up to 25 source/text files from local storage or connected document providers.
+- Supported source formats include Python, Kotlin, Java, JavaScript, TypeScript, HTML, CSS, JSON, XML, Markdown, YAML, TOML, SQL and shell scripts.
+- Files are checked on-device and retained in app memory only. No storage permission, network permission, upload or persistent save is used by this workspace.
+- Limits: 120,000 characters per file, 1,000,000 characters total and an 80,000-character bounded context bundle. Files that do not fit are omitted whole.
+- The offline inventory reports file/language/line counts, likely entry files, TODO/FIXME/debug markers and possible hard-coded secret assignments. Potential secret values are never displayed.
+- This is a deterministic structural inventory, not an AI code review, parser, syntax checker or code executor.
+
 ## Current engine capability
 
 - Device and Productivity engines return control to the existing native app/task handlers.
 - Shopping can prepare the existing Amazon India/US search hand-off; live listing research and comparisons are not connected.
-- Coding recognises code-generation, review, refactoring and debugging requests, but no reasoning model or isolated code runner is connected yet.
+- Coding recognises code-generation, review, refactoring and debugging requests. The first local workspace can import and inventory selected project files; a reasoning model, syntax-aware analyzer, patch generator and isolated code runner are not connected yet.
 - Research, Learning and Everyday Guidance have routing contracts but no live reasoning/provider adapters yet.
 - The existing Python Phase 6 workflow manager remains a separate module; this milestone does not embed Python into Android or claim a Python-to-Kotlin bridge.
 
