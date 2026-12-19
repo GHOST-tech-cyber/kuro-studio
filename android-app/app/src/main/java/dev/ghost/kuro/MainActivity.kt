@@ -238,7 +238,7 @@ class MainActivity : ComponentActivity() {
         return buildString {
             append("Imported ").append(imported).append(" of ").append(uris.size.coerceAtMost(KuroCodeWorkspace.MAX_FILES))
                 .append(" selected file(s) into KURO's temporary Coding workspace.")
-            if (skippedBySelectionLimit > 0) append("\\nSkipped ").append(skippedBySelectionLimit).append(" file(s): workspace selection limit is 25.")
+            if (skippedBySelectionLimit > 0) append("\nSkipped ").append(skippedBySelectionLimit).append(" file(s): workspace selection limit is 25.")
             if (messages.isNotEmpty()) {
                 append("\n\nNot imported:")
                 messages.take(8).forEach { append("\n• ").append(it) }
@@ -249,7 +249,7 @@ class MainActivity : ComponentActivity() {
 
     private fun clearCodeWorkspace(): String {
         codeWorkspace.clear()
-        return "Coding workspace cleared. Imported source files were removed from temporary app memory."
+        return "Coding workspace cleared. Android controls when released memory is reclaimed; KURO did not save a project copy."
     }
 
     private fun startOnDeviceSpeech(onResult: (String) -> Unit, onFailure: (String) -> Unit) {
@@ -467,6 +467,17 @@ private fun KuroHomeScreen(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                         ) { Text("Import project files") }
+                        if (codeFiles.isNotEmpty()) {
+                            Button(
+                                onClick = {
+                                    response = onCommand("Review this project", AssistantArea.CODING)
+                                    pendingHandoff = null
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B3447)),
+                            ) { Text("Review imported project") }
+                        }
                         Text(
                             codeFiles.size.toString() + " / " + KuroCodeWorkspace.MAX_FILES +
                                 " files • " + codeFiles.sumOf { it.characterCount } + " characters",
