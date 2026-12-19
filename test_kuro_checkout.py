@@ -70,6 +70,15 @@ class MembershipAssistantTests(unittest.TestCase):
         self.assertEqual(result.code, CheckoutResultCode.BLOCKED)
         self.assertEqual(browser.opened, [])
 
+    def test_membership_features_are_snapshotted_when_session_begins(self):
+        features = ["HD streaming", "Offline downloads"]
+        plan = self.plan(included_features=features)
+        result = self.assistant.begin("Example", "https://merchant.example/plans", [plan])
+        features.append("Unlimited devices")
+
+        review = self.assistant.select_plan(result.session_id, plan.plan_id).review
+        self.assertEqual(review.included_features, ("HD streaming", "Offline downloads"))
+
     def test_unknown_plan_is_not_selected(self):
         result = self.assistant.select_plan(self.session_id, "premium-admin")
         self.assertEqual(result.code, CheckoutResultCode.BLOCKED)
