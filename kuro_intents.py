@@ -69,18 +69,37 @@ class AppCatalog:
             self.register(app)
 
     def register(self, app: AppEntry) -> None:
-        app_id = str(app.app_id).strip()
-        name = str(app.display_name).strip()
+        if not isinstance(app, AppEntry):
+            raise TypeError("Only AppEntry records can be registered")
+        if not isinstance(app.app_id, str) or not isinstance(app.display_name, str):
+            raise ValueError("App ID and display name must be strings")
+        app_id = app.app_id.strip()
+        name = app.display_name.strip()
         if not app_id or len(app_id) > 100 or not name or len(name) > 80:
             raise ValueError("App ID and display name must be valid and bounded")
         if app_id in self._apps:
             raise ValueError(f"App already registered: {app_id}")
-        entry = AppEntry(app_id, name, tuple(app.aliases))
-        self._apps[app_id] = entry
-        for label in (name, *entry.aliases):
+        if isinstance(app.aliases, (str, bytes)):
+            raise ValueError("App aliases must be a collection of strings")
+        try:
+            aliases = tuple(app.aliases)
+        except TypeError as exc:
+            raise ValueError("App aliases must be a collection of strings") from exc
+        if any(not isinstance(label, str) for label in aliases):
+            raise ValueError("App aliases must contain only strings")
+
+        # Validate every label before mutating either registry. A bad alias
+        # must not leave behind a partially registered app.
+        entry = AppEntry(app_id, name, aliases)
+        alias_keys = []
+        for label in (name, *aliases):
             key = _normalise(label)
             if not key or len(key) > 80:
                 raise ValueError("App aliases must be non-empty and at most 80 characters")
+            alias_keys.append(key)
+
+        self._apps[app_id] = entry
+        for key in alias_keys:
             self._aliases.setdefault(key, set()).add(app_id)
 
     def resolve(self, label: str) -> tuple[AppEntry | None, tuple[AppEntry, ...]]:
