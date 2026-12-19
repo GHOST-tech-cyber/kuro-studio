@@ -342,6 +342,8 @@ class UniversalWorkflowManagerTests(unittest.TestCase):
         self.assertIn(StepKind.REQUEST_USER_PERMISSION, kinds)
         self.assertIn(StepKind.READ_PERMISSIONED_LOCAL_DATA, kinds)
         self.assertNotIn(StepKind.OPEN_EXTERNAL_PAGE, kinds)
+        self.assertLess(kinds.index(StepKind.REQUEST_USER_PERMISSION), kinds.index(StepKind.EXPLAIN_RESULTS))
+        self.assertLess(kinds.index(StepKind.READ_PERMISSIONED_LOCAL_DATA), kinds.index(StepKind.EXPLAIN_RESULTS))
         while StepKind(self.current(wid)["kind"]) != StepKind.REQUEST_USER_PERMISSION:
             step = self.current(wid)
             self.manager.complete_step(wid, step["step_id"])
