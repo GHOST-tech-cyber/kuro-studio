@@ -25,3 +25,10 @@
 ## Limits
 
 Android does not guarantee that an installed marketplace app will accept every HTTPS URL as an in-app deep link. If Amazon declines the URL, the browser fallback is expected. The app cannot guarantee Amazon's own search results, listing availability or loading time.
+
+ 
+## Repository audit follow-up
+
+- The command parser now removes trailing presentation wording such as “show me that” while retaining search attributes.
+- Amazon app alias resolution and case-insensitive app extraction are covered by unit tests.
+- The local Coding workspace now supports C# consistently with its declared `Program.cs` entry-point detection.
