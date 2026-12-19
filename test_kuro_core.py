@@ -119,6 +119,16 @@ class TestPrideKernel(unittest.TestCase):
             )
         )
 
+    def test_rank_reassignment_preserves_explicit_role_permissions(self):
+        result = self.pride.reassign_rank(
+            "KURO-01", "KURO-07", Rank.JUNIOR, "Role permissions remain scoped"
+        )
+        self.assertTrue(result["ok"])
+        self.assertIn("research.search", self.pride.agents["KURO-07"].permissions)
+        self.assertIn("reports.submit", self.pride.agents["KURO-07"].permissions)
+        allowed, _ = self.pride.authorize("KURO-07", "research.search")
+        self.assertTrue(allowed)
+
     def test_recovery_requires_verification(self):
         self.pride.begin_recovery("KURO-07")
         result = self.pride.complete_recovery(
