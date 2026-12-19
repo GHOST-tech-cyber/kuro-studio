@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
             KuroCommandIntent.LEARNING,
             KuroCommandIntent.DOMAIN_GUIDANCE,
             KuroCommandIntent.UNKNOWN -> {
-                return routed.engineName + "\\n\\n" + routed.message
+                return routed.engineName + "\n\n" + routed.message
             }
             else -> Unit
         }
