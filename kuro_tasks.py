@@ -88,14 +88,22 @@ def _now() -> str:
 def _normalise_capabilities(values: Iterable[str]) -> frozenset[str]:
     if isinstance(values, (str, bytes)):
         raise ValueError("Capabilities must be a collection of strings, not one string")
-    capabilities = frozenset(str(value).strip().lower() for value in values)
+    try:
+        raw_values = tuple(values)
+    except TypeError as exc:
+        raise ValueError("Capabilities must be an iterable of strings") from exc
+    if any(not isinstance(value, str) for value in raw_values):
+        raise ValueError("Capabilities must contain only strings")
+    capabilities = frozenset(value.strip().lower() for value in raw_values)
     if any(not value or len(value) > 64 for value in capabilities):
         raise ValueError("Capabilities must be non-empty strings of at most 64 characters")
     return capabilities
 
 
 def _validate_code(value: str, field_name: str) -> str:
-    value = str(value).strip().lower()
+    if not isinstance(value, str):
+        raise ValueError(f"{field_name} must be a string")
+    value = value.strip().lower()
     if not _SAFE_CODE.fullmatch(value):
         raise ValueError(f"{field_name} must be a short lowercase code (letters, digits, underscores)")
     return value
@@ -159,7 +167,9 @@ class TaskEngine:
         self._sequence = 0
 
     def register_worker(self, worker_id: str, capabilities: Iterable[str]) -> None:
-        worker_id = str(worker_id).strip()
+        if not isinstance(worker_id, str):
+            raise ValueError("worker_id must be a string")
+        worker_id = worker_id.strip()
         if not worker_id or len(worker_id) > 64:
             raise ValueError("worker_id must contain 1-64 characters")
         if worker_id in self._workers:
@@ -181,7 +191,9 @@ class TaskEngine:
 
         Task titles stay in memory only. They are not copied into the audit log.
         """
-        title = str(title).strip()
+        if not isinstance(title, str):
+            raise ValueError("Task title must be a string")
+        title = title.strip()
         if not title or len(title) > 160:
             raise ValueError("Task title must contain 1-160 characters")
         if isinstance(priority, bool):
@@ -193,7 +205,9 @@ class TaskEngine:
 
         if isinstance(dependencies, (str, bytes)):
             raise ValueError("dependencies must be a collection of task IDs")
-        raw_dependencies = tuple(str(item) for item in dependencies)
+        raw_dependencies = tuple(dependencies)
+        if any(not isinstance(item, str) for item in raw_dependencies):
+            raise ValueError("dependencies must contain only task ID strings")
         dependency_ids = tuple(dict.fromkeys(raw_dependencies))
         if len(dependency_ids) != len(raw_dependencies):
             raise ValueError("Duplicate task dependencies are not allowed")
