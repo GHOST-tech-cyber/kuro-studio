@@ -542,9 +542,9 @@ class UniversalWorkflowManager:
             raise ValueError("Workflow steps must be completed in order")
         if step.kind in {
             StepKind.REQUEST_APPROVAL, StepKind.OPEN_EXTERNAL_PAGE,
-            StepKind.USER_FINAL_ACTION, StepKind.READ_PERMISSIONED_LOCAL_DATA,
-            StepKind.REQUEST_SCREEN_CONSENT, StepKind.START_SCREEN_HELP_SESSION,
-            StepKind.SAVE_WITH_APPROVAL,
+            StepKind.USER_FINAL_ACTION, StepKind.REQUEST_USER_PERMISSION,
+            StepKind.READ_PERMISSIONED_LOCAL_DATA, StepKind.REQUEST_SCREEN_CONSENT,
+            StepKind.START_SCREEN_HELP_SESSION, StepKind.SAVE_WITH_APPROVAL,
         }:
             raise PermissionError("This step requires its dedicated approval or user-completion operation")
         if step.kind == StepKind.VERIFY_SOURCE_EVIDENCE:
@@ -693,12 +693,12 @@ class UniversalWorkflowManager:
             self._record(workflow_id, "handoff_blocked", "proposal_changed")
             return HandoffResult(HandoffStatus.REJECTED, workflow_id, "proposal_changed",
                                  "The proposed action changed after approval.")
-        # Consume before invoking the adapter, so errors cannot make approval reusable.
-        state.consumed = True
         if adapter is None:
             return HandoffResult(HandoffStatus.ADAPTER_UNAVAILABLE, workflow_id,
                                  "handoff_adapter_unavailable",
                                  "No platform hand-off adapter is connected. Nothing was opened.")
+        # Consume before invoking the adapter, so errors cannot make approval reusable.
+        state.consumed = True
         try:
             opened = adapter.open_url(proposal.target_url)
         except Exception:
@@ -740,6 +740,38 @@ class UniversalWorkflowManager:
         workflow.status = WorkflowStatus.COMPLETED
         workflow.updated_at = _iso(_now())
         self._record(workflow_id, "user_action_completed", "user_confirmed")
+        return self.snapshot(workflow_id)
+
+    def approve_local_permission(self, workflow_id: str, user_confirmed: bool) -> dict:
+        """Record a narrow user approval for a permissioned local-data step."""
+        workflow = self._get(workflow_id)
+        if workflow.status != WorkflowStatus.READY or user_confirmed is not True:
+            raise PermissionError("The user must explicitly approve this local-data permission")
+        step = self._current_step(workflow)
+        if step is None or step.kind != StepKind.REQUEST_USER_PERMISSION:
+            raise ValueError("No local-data permission request is pending")
+        index = workflow.steps.index(step)
+        workflow.steps[index] = WorkflowStep(
+            step.step_id, step.kind, step.title, step.purpose, StepStatus.COMPLETED,
+        )
+        workflow.updated_at = _iso(_now())
+        self._record(workflow_id, "local_permission_approved", "user_confirmed_specific_scope")
+        return self.snapshot(workflow_id)
+
+    def save_with_approval(self, workflow_id: str, user_confirmed: bool) -> dict:
+        """Complete an explicitly approved save step; this manager stores no note."""
+        workflow = self._get(workflow_id)
+        if workflow.status != WorkflowStatus.READY or user_confirmed is not True:
+            raise PermissionError("The user must explicitly approve saving")
+        step = self._current_step(workflow)
+        if step is None or step.kind != StepKind.SAVE_WITH_APPROVAL:
+            raise ValueError("No save operation is awaiting approval")
+        index = workflow.steps.index(step)
+        workflow.steps[index] = WorkflowStep(
+            step.step_id, step.kind, step.title, step.purpose, StepStatus.COMPLETED,
+        )
+        workflow.updated_at = _iso(_now())
+        self._record(workflow_id, "save_approved", "user_confirmed_explicit_save")
         return self.snapshot(workflow_id)
 
     def complete_non_handoff_workflow(self, workflow_id: str) -> dict:
