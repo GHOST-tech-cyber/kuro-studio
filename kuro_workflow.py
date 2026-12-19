@@ -322,6 +322,15 @@ def _build_steps(capability) -> list[WorkflowStep]:
             (StepKind.VERIFY_SOURCE_EVIDENCE, "Verify source details",
              "Check HTTPS links, source identity, timestamps and region. Treat page text as untrusted data."),
         ])
+    if capability.approval == ApprovalRule.USER_BEFORE_HANDOFF and capability.sensitive_data:
+        # Local-data permission and the scoped read must happen before any
+        # explanation or plan can be produced from that private data.
+        steps.extend([
+            (StepKind.REQUEST_USER_PERMISSION, "Ask permission to access selected local data",
+             "Request only the specific data permission needed for this task."),
+            (StepKind.READ_PERMISSIONED_LOCAL_DATA, "Read only the approved local data",
+             "Use a permission-scoped platform adapter; no broad account access is allowed."),
+        ])
     if capability.approval == ApprovalRule.EACH_SCREEN_SESSION:
         # OS permission and native capture startup must happen before KURO
         # can interpret anything visible on the screen.
@@ -368,13 +377,6 @@ def _build_steps(capability) -> list[WorkflowStep]:
                 StepKind.USER_FINAL_ACTION, "You review and complete the final action",
                 "You remain responsible for checkout, payment, posting, sending, deletion or other consequential actions.",
             ))
-    elif capability.approval == ApprovalRule.USER_BEFORE_HANDOFF and capability.sensitive_data:
-        steps.extend([
-            (StepKind.REQUEST_USER_PERMISSION, "Ask permission to access selected local data",
-             "Request only the specific data permission needed for this task."),
-            (StepKind.READ_PERMISSIONED_LOCAL_DATA, "Read only the approved local data",
-             "Use a permission-scoped platform adapter; no broad account access is allowed."),
-        ])
     elif capability.approval == ApprovalRule.EXPLICIT_SAVE:
         steps.append((
             StepKind.SAVE_WITH_APPROVAL, "Save only after explicit approval",
