@@ -13,7 +13,7 @@ KURO is being developed as an independent, security-first personal assistant. De
 ### Phase documentation
 
 - [Phase 1 — Deterministic Task Engine](docs/PHASE_01.md)
-- [Phase 2 — Intent Router and Safety Gate](docs/PHASE_02.md)\n- [Phase 3 — Policy-Checked Runtime Gateway](docs/PHASE_03.md)\n- [Phase 4 — Guided Actions, Learning and Screen Help](docs/PHASE_04.md)
+- [Phase 2 — Intent Router and Safety Gate](docs/PHASE_02.md)\n- [Phase 3 — Policy-Checked Runtime Gateway](docs/PHASE_03.md)\n- [Phase 4 — Guided Actions, Learning and Screen Help](docs/PHASE_04.md)\n- [Phase 5 — Universal Capabilities and Android Foundation](docs/PHASE_05.md)
 
 ## Run the core tests
 
@@ -57,7 +57,7 @@ For Streamlit Community Cloud, use `app.py` as the entry file and add optional s
 
 ## Known limitations
 
-- Android app discovery, voice input, and real Android/Windows app-launch adapters are not implemented yet. The runtime exposes an adapter interface and fails closed when no adapter is configured.\n- Membership guidance requires a trusted current-offer provider and a native browser adapter; it stops before payment.\n- Content availability requires a current region-aware provider; no provider is bundled yet.\n- Screen-help has a consent lifecycle only; Android MediaProjection and on-device OCR are future work.
+- The native Android preview is in `android-app/`: it can enumerate launcher-visible apps, open an exact app-name match or a valid HTTPS URL, and use on-device speech recognition where available. Its simple local commands/tasks are a preview and are not yet connected to the Python runtime.\n- Live research providers, universal multi-domain workflow execution, Android screen capture/OCR, Health Connect, and Windows adapters remain future integrations.\n- Membership guidance requires a trusted current-offer provider and a native browser adapter; it stops before payment.\n- Content availability requires a current region-aware provider; no provider is bundled yet.\n- Screen-help has a consent lifecycle only; Android MediaProjection and on-device OCR are future work.
 - AI-backed natural-language understanding is not implemented in the core.
 - Task storage is in memory and is lost when the process exits.
 - The Creator Studio's cloud FFmpeg availability and free API quotas depend on external services and may change.
