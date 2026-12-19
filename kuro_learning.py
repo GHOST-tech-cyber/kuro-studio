@@ -7,6 +7,7 @@ library; video links open a search page so the user chooses what to watch.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone, timedelta
 from enum import Enum
 from typing import Protocol
 from urllib.parse import urlencode
@@ -63,11 +64,14 @@ def _https_url(url: str) -> bool:
 
 
 class ContentDiscovery:
-    def __init__(self, provider: ContentAvailabilityProvider | None = None, max_results: int = 10) -> None:
+    def __init__(self, provider: ContentAvailabilityProvider | None = None, max_results: int = 10, max_age_days: int = 7) -> None:
         if isinstance(max_results, bool) or not isinstance(max_results, int) or not 1 <= max_results <= 30:
             raise ValueError("max_results must be between 1 and 30")
+        if isinstance(max_age_days, bool) or not isinstance(max_age_days, int) or not 1 <= max_age_days <= 30:
+            raise ValueError("max_age_days must be between 1 and 30")
         self._provider = provider
         self._max_results = max_results
+        self._max_age_days = max_age_days
 
     def find(self, title: str, region: str) -> ContentDiscoveryResult:
         if not isinstance(title, str) or not title.strip() or len(title) > 160:
@@ -99,6 +103,15 @@ class ContentDiscovery:
             if row.region != region or not row.title.strip() or not row.provider.strip() or not row.availability_note.strip():
                 continue
             if not row.checked_at.strip() or not _https_url(row.url):
+                continue
+            try:
+                checked_at = datetime.fromisoformat(row.checked_at.replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            now = datetime.now(timezone.utc)
+            if checked_at.tzinfo is None or checked_at > now + timedelta(minutes=5):
+                continue
+            if now - checked_at.astimezone(timezone.utc) > timedelta(days=self._max_age_days):
                 continue
             verified.append(row)
         if not verified:
