@@ -13,6 +13,20 @@ class IntentRouterTests(unittest.TestCase):
         ])
         self.router = IntentRouter(self.catalog)
 
+    def test_invalid_alias_does_not_partially_register_app(self):
+        catalog = AppCatalog()
+        with self.assertRaises(ValueError):
+            catalog.register(AppEntry("broken.app", "Broken App", ("valid alias", "   ")))
+        self.assertEqual(catalog.names(), ())
+        self.assertIsNone(catalog.resolve("valid alias")[0])
+
+    def test_aliases_must_be_a_collection_of_strings(self):
+        catalog = AppCatalog()
+        with self.assertRaises(ValueError):
+            catalog.register(AppEntry("broken.app", "Broken App", "photos"))
+        with self.assertRaises(ValueError):
+            catalog.register(AppEntry("broken.app", "Broken App", ("photos", 42)))
+
     def test_exact_app_name_resolves_to_allowlisted_id(self):
         plan = self.router.resolve("Open Gallery")
         self.assertEqual(plan.intent, Intent.OPEN_APP)
