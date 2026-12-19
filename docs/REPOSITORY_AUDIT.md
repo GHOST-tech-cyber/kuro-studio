@@ -19,6 +19,7 @@ The review covered the source modules for Phases 1–7, the Android command and 
 - Made app-catalog registration atomic. Previously, an invalid later alias could raise an exception after the app had already been inserted into the app registry, leaving partial state.
 - Added input-type checks for app IDs, labels and alias collections.
 - Added tests proving invalid registrations do not mutate the catalogue.
+- Fixed a built-in catalogue tuple mistake: one-example descriptors used a parenthesised string without a trailing comma, which Python treats as a string. The `_cap` builder now normalises a single string to one example and the registry snapshots the result.
 
 ### Phase 3 — runtime gateway
 
