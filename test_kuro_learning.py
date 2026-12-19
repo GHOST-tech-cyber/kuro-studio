@@ -1,5 +1,6 @@
 import unittest
 from datetime import datetime, timezone
+from datetime import datetime, timezone
 
 from kuro_learning import (
     ContentDiscovery, ContentListing, DiscoveryStatus, ExerciseCoach,
@@ -36,13 +37,18 @@ class ContentDiscoveryTests(unittest.TestCase):
 
     def test_wrong_region_and_insecure_urls_are_filtered(self):
         rows = [
-            ContentListing("A", "Service", "US", "Available", "https://service.example/a", "today"),
-            ContentListing("B", "Service", "IN", "Available", "http://service.example/b", "today"),
-            ContentListing("C", "Service", "IN", "Available", "https://service.example/c", "today"),
+            ContentListing("A", "Service", "US", "Available", "https://service.example/a", datetime.now(timezone.utc).isoformat()),
+            ContentListing("B", "Service", "IN", "Available", "http://service.example/b", datetime.now(timezone.utc).isoformat()),
+            ContentListing("C", "Service", "IN", "Available", "https://service.example/c", datetime.now(timezone.utc).isoformat()),
         ]
         result = ContentDiscovery(FakeContentProvider(rows)).find("Movie", "IN")
         self.assertEqual(result.status, DiscoveryStatus.RESULTS)
         self.assertEqual([item.title for item in result.listings], ["C"])
+
+    def test_stale_availability_record_is_filtered(self):
+        row = ContentListing("Old", "Service", "IN", "Available", "https://service.example/old", "2020-01-01T00:00:00Z")
+        result = ContentDiscovery(FakeContentProvider([row])).find("Movie", "IN")
+        self.assertEqual(result.status, DiscoveryStatus.NO_VERIFIED_RESULTS)
 
     def test_no_usable_result_has_clear_status(self):
         result = ContentDiscovery(FakeContentProvider([])).find("Movie", "IN")
